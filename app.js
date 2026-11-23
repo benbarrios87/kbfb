@@ -2569,7 +2569,7 @@ const monthViewContent = document.getElementById("monthViewContent");
 let viewedWeekStart = getMonday(new Date());
 const realCurrentWeekStart = getMonday(new Date());
 
-const shiftValues = ["", "TV", "TM", "MV", "SV", "F", "AVS", "Tjenestefri", "Velferdsperm", "Perm u/lønn", "PLANDAG", "SYK", "SB", "Lånt til RB", "Lånt til SF", "MØTE", "ANNET"];
+const shiftValues = ["", "TV", "TM", "MV", "SV", "F", "AVS", "Tjenestefri", "Velferdsperm", "Perm u/lønn", "PLANDAG", "SYK", "SB", "Lånt til RB", "Lånt til SF", "ANNET"];
 
 /* ---------- LÅNT TIL ANNEN AVDELING ----------
    Velger du "Lånt til RB" i en SF-ansatts rute (eller "Lånt til SF" hos en
