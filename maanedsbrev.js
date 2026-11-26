@@ -4,7 +4,7 @@
 
    - Skjema til venstre, live forhåndsvisning til høyre
    - Autolagring av utkast, publiser selv, arkiv per avdeling og måned
-   - Eksport: "Lagre som PDF / skriv ut" (egen A4-CSS) og "Kopier som tekst"
+   - Eksport: PDF og bilde (lastes rett ned), "Skriv ut" (egen A4-CSS) og "Kopier som tekst"
    - Bilder ligger i en LUKKET bøtte (newspaper-photos), bare ansatte ser dem
    - AI-hjelp kommer senere: hvert tekstfelt har en skjult knapp-plass
      (data-ai-slot) som kan kobles til en Edge Function. Ikke implementert. */
@@ -1105,7 +1105,7 @@
 
     renderToolbarState();
     renderEditor();
-    setSaveStatus(publishing ? "Publisert. Trykk «Lagre som PDF» for å sende til foreldre." : "Satt tilbake til utkast", "ok");
+    setSaveStatus(publishing ? "Publisert. Last ned som PDF og send ut i Kidplan." : "Satt tilbake til utkast", "ok");
   }
 
   function printLetter() {
@@ -1129,20 +1129,25 @@
 
   /* ----- Last ned som bilde (mobilformat) ----- */
 
+  const HTML2CANVAS_SRC = "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+  const JSPDF_SRC = "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
+  const loadedScripts = {};
+
   function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const existing = document.querySelector(`script[src="${src}"]`);
-      if (existing) {
-        if (window.html2canvas) resolve();
-        else existing.addEventListener("load", resolve);
-        return;
-      }
-      const script = document.createElement("script");
-      script.src = src;
-      script.onload = resolve;
-      script.onerror = () => reject(new Error("Kunne ikke laste " + src));
-      document.head.appendChild(script);
-    });
+    if (!loadedScripts[src]) {
+      loadedScripts[src] = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = () => {
+          delete loadedScripts[src];
+          script.remove();
+          reject(new Error("Kunne ikke laste " + src));
+        };
+        document.head.appendChild(script);
+      });
+    }
+    return loadedScripts[src];
   }
 
   async function toDataUrl(url) {
@@ -1160,6 +1165,27 @@
     return `${style.name}-${String(letter.month).slice(0, 7)}`.replace(/[^\wæøåÆØÅ-]+/g, "-");
   }
 
+  // Lager en kopi av brevet utenfor skjermen, klar til å tegnes som bilde.
+  async function buildExportCopy(paper, width, className) {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;background:#fffdf8;`;
+    const clone = paper.cloneNode(true);
+    if (className) clone.classList.add(className);
+    wrap.appendChild(clone);
+    document.body.appendChild(wrap);
+
+    // Ikonene (SVG) tegnes ikke i eksporten: fjern dem, så det ikke blir et tomt hull.
+    clone.querySelectorAll(".nl-pill svg").forEach(svg => svg.remove());
+    clone.querySelectorAll(".nl-pill").forEach(pillEl => { pillEl.style.paddingLeft = "11px"; });
+
+    // Bildene som data, så de kommer med.
+    await Promise.all([...clone.querySelectorAll("img")].map(async img => {
+      try { img.src = await toDataUrl(img.src); } catch (error) { console.warn("Bilde ikke med:", error); }
+    }));
+
+    return { wrap, clone };
+  }
+
   async function downloadImage() {
     const paper = $("#nlPreview .nl-paper");
     if (!paper || !state.letter) {
@@ -1168,35 +1194,22 @@
     }
 
     setSaveStatus("Lager bilde ...", "pending");
+    let copy = null;
 
     try {
-      await loadScript("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
+      await loadScript(HTML2CANVAS_SRC);
 
-      // Tegn en kopi i mobilbredde utenfor skjermen, så mobil-utseendet brukes.
+      // Mobilbredde, så mobil-utseendet brukes.
       const width = 420;
-      const wrap = document.createElement("div");
-      wrap.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;background:#fffdf8;`;
-      const clone = paper.cloneNode(true);
-      wrap.appendChild(clone);
-      document.body.appendChild(wrap);
+      copy = await buildExportCopy(paper, width);
 
-      // Ikonene (SVG) tegnes ikke i bildeeksporten: fjern dem, så det ikke blir et tomt hull.
-      clone.querySelectorAll(".nl-pill svg").forEach(svg => svg.remove());
-      clone.querySelectorAll(".nl-pill").forEach(pillEl => { pillEl.style.paddingLeft = "11px"; });
-
-      // Bildene som data, så de kommer med i bildet.
-      await Promise.all([...clone.querySelectorAll("img")].map(async img => {
-        try { img.src = await toDataUrl(img.src); } catch (error) { console.warn("Bilde ikke med:", error); }
-      }));
-
-      const canvas = await window.html2canvas(clone, {
+      const canvas = await window.html2canvas(copy.clone, {
         scale: 2,
         useCORS: true,
         backgroundColor: "#fffdf8",
         windowWidth: width,
         width
       });
-      wrap.remove();
 
       const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
       const link = document.createElement("a");
@@ -1211,7 +1224,141 @@
     } catch (error) {
       console.error("Kunne ikke lage bilde:", error);
       setSaveStatus("Kunne ikke lage bilde", "error");
-      alert("Kunne ikke lage bildet. Bruk «Lagre som PDF» i stedet.");
+      alert("Kunne ikke lage bildet. Last ned som PDF i stedet.");
+    } finally {
+      copy?.wrap.remove();
+    }
+  }
+
+  /* ----- Last ned som PDF (A4) -----
+     Brevet tegnes i A4-bredde og deles i sider mellom linjene, så tekst og
+     bilder ikke kuttes tvers over. */
+
+  const PDF_MARGIN_MM = 8;
+  const PDF_PAGE = { width: 210 - 2 * PDF_MARGIN_MM, height: 297 - 2 * PDF_MARGIN_MM };
+  const PDF_WIDTH_PX = 733; // innholdsbredden på A4 i piksler
+  const PDF_PAGE_PX = Math.floor(PDF_PAGE.height * PDF_WIDTH_PX / PDF_PAGE.width);
+
+  // Områder (topp/bunn i piksler) som et sideskift ikke skal gå gjennom.
+  function unbreakableBlocks(root) {
+    const doc = root.ownerDocument;
+    const top = root.getBoundingClientRect().top;
+    const blocks = [];
+    const add = (rect, extra = 0) => {
+      if (rect.height > 2) blocks.push([rect.top - top + 1, rect.bottom - top - 1 + extra]);
+    };
+
+    const walker = doc.createTreeWalker(root, 4 /* bare tekst */);
+    const range = doc.createRange();
+    let node;
+    while ((node = walker.nextNode())) {
+      if (!node.textContent.trim()) continue;
+      range.selectNodeContents(node);
+      [...range.getClientRects()].forEach(rect => add(rect));
+    }
+
+    root.querySelectorAll("img, .nl-dc, .nl-dates li, .nl-nameplate, .nl-dateline")
+      .forEach(el => add(el.getBoundingClientRect()));
+
+    // Hilsenen skal ikke havne alene på en side: ta med litt av teksten over.
+    root.querySelectorAll(".nl-greeting").forEach(el => {
+      const rect = el.getBoundingClientRect();
+      blocks.push([rect.top - top - 70, rect.bottom - top]);
+    });
+
+    // Overskrifter skal ikke bli stående alene nederst på en side.
+    root.querySelectorAll(".nl-pill, .nl-section h3")
+      .forEach(el => add(el.getBoundingClientRect(), 45));
+
+    return blocks;
+  }
+
+  function pageBreaks(blocks, totalHeight, pageHeight) {
+    const pages = [];
+    let from = 0;
+    while (totalHeight - from > pageHeight) {
+      let cut = from + pageHeight;
+      let hit;
+      while ((hit = blocks.find(([a, b]) => a < cut && b > cut))) cut = Math.floor(hit[0]);
+      if (cut < from + pageHeight * 0.5) cut = from + pageHeight; // fant ingen god plass
+      pages.push([from, cut]);
+      from = cut;
+    }
+    pages.push([from, totalHeight]);
+    return pages;
+  }
+
+  async function downloadPdf() {
+    const paper = $("#nlPreview .nl-paper");
+    if (!paper || !state.letter) {
+      alert("Skriv litt i brevet først.");
+      return;
+    }
+
+    const button = $("#nlPdfBtn");
+    button.disabled = true;
+    setSaveStatus("Lager PDF ...", "pending");
+    const name = fileBase(state.letter);
+    let copy = null;
+
+    try {
+      await Promise.all([loadScript(HTML2CANVAS_SRC), loadScript(JSPDF_SRC)]);
+      copy = await buildExportCopy(paper, PDF_WIDTH_PX, "nl-pdf");
+
+      // Lange brev tegnes litt mindre skarpt, så mobiler klarer det.
+      const roughHeight = Math.max(copy.clone.scrollHeight, PDF_PAGE_PX);
+      const scale = Math.min(2, Math.sqrt(15000000 / (PDF_WIDTH_PX * roughHeight)));
+
+      let blocks = [];
+      let totalHeight = 0;
+
+      const canvas = await window.html2canvas(copy.clone, {
+        scale,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        windowWidth: 1200, // stor skjerm, så mobil-utseendet ikke slår inn
+        width: PDF_WIDTH_PX,
+        onclone: (doc, element) => {
+          blocks = unbreakableBlocks(element);
+          totalHeight = Math.ceil(element.getBoundingClientRect().height);
+        }
+      });
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ unit: "mm", format: "a4" });
+      const mmPerPx = PDF_PAGE.width / PDF_WIDTH_PX;
+
+      // Bare så vidt over én side: krymp litt i stedet for å lage en nesten tom side 2.
+      const fitOnOne = totalHeight > PDF_PAGE_PX && totalHeight <= PDF_PAGE_PX * 1.08;
+      const pages = fitOnOne ? [[0, totalHeight]] : pageBreaks(blocks, totalHeight, PDF_PAGE_PX);
+      const shrink = fitOnOne ? PDF_PAGE_PX / totalHeight : 1;
+
+      pages.forEach(([from, to], index) => {
+        const sourceTop = Math.round(from * scale);
+        const slice = document.createElement("canvas");
+        slice.width = canvas.width;
+        slice.height = Math.max(1, Math.min(canvas.height - sourceTop, Math.round((to - from) * scale)));
+        const context = slice.getContext("2d");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, slice.width, slice.height);
+        context.drawImage(canvas, 0, sourceTop, slice.width, slice.height, 0, 0, slice.width, slice.height);
+
+        const width = PDF_PAGE.width * shrink;
+        const height = (slice.height / scale) * mmPerPx * shrink;
+
+        if (index > 0) pdf.addPage();
+        pdf.addImage(slice.toDataURL("image/jpeg", 0.92), "JPEG", PDF_MARGIN_MM + (PDF_PAGE.width - width) / 2, PDF_MARGIN_MM, width, height);
+      });
+
+      pdf.save(`${name}.pdf`);
+      setSaveStatus("PDF-en er lastet ned. Last den opp i Kidplan.", "ok");
+    } catch (error) {
+      console.error("Kunne ikke lage PDF:", error);
+      setSaveStatus("Kunne ikke lage PDF", "error");
+      alert("Kunne ikke lage PDF-en. Velg «Skriv ut» i stedet, og så «Lagre som PDF».");
+    } finally {
+      copy?.wrap.remove();
+      button.disabled = false;
     }
   }
 
@@ -1219,7 +1366,7 @@
     if (!state.letter) return;
     try {
       await navigator.clipboard.writeText(plainText(state.letter));
-      setSaveStatus("Teksten er kopiert. Lim den inn i e-posten.", "ok");
+      setSaveStatus("Teksten er kopiert. Lim den inn i Kidplan.", "ok");
     } catch (error) {
       console.error("Kunne ikke kopiere:", error);
       alert("Kunne ikke kopiere automatisk.");
@@ -1257,6 +1404,7 @@
     $("#nlYear").addEventListener("change", change);
 
     $("#nlPublishBtn").addEventListener("click", togglePublish);
+    $("#nlPdfBtn").addEventListener("click", downloadPdf);
     $("#nlPrintBtn").addEventListener("click", printLetter);
     $("#nlImageBtn").addEventListener("click", downloadImage);
     $("#nlCopyTextBtn").addEventListener("click", copyText);

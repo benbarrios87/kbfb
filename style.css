@@ -6941,3 +6941,24 @@ button.standby-chip {
 .agenda-paste-fields { flex: 1; display: grid; gap: 4px; }
 .agenda-paste-fields input { width: 100%; box-sizing: border-box; min-width: 0; }
 .agenda-paste-note { font-size: 0.85rem; color: var(--muted); }
+
+
+/* Månedsbrev: PDF-nedlasting (samme utseende som utskrift på A4) */
+.newsletter-page .nl-paper.nl-pdf {
+  box-shadow: none;
+  border-radius: 0;
+  border: none;
+  background: #fff;
+  font-size: 9.5pt;
+  line-height: 1.4;
+}
+.newsletter-page .nl-pdf .nl-nameplate { padding: 10px 16px 2px; }
+.newsletter-page .nl-pdf .nl-nameplate h1 { font-size: 28pt; }
+.newsletter-page .nl-pdf .nl-columns { display: block; padding: 10px 16px 2px; }
+.newsletter-page .nl-pdf .nl-dateline { margin: 8px 16px 0; }
+.newsletter-page .nl-pdf .nl-section { margin-bottom: 8px; }
+.newsletter-page .nl-pdf .nl-section + .nl-section { padding-top: 8px; }
+.newsletter-page .nl-pdf .nl-section h3 { font-size: 12.5pt; }
+.newsletter-page .nl-pdf .nl-images { grid-template-columns: repeat(auto-fill, minmax(30mm, 1fr)); }
+.newsletter-page .nl-pdf .nl-images img { height: 30mm; }
+.newsletter-page .nl-pdf .nl-greeting { margin: 2px 16px 0; padding: 10px 0 8px; }
