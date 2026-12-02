@@ -6962,3 +6962,56 @@ button.standby-chip {
 .newsletter-page .nl-pdf .nl-images { grid-template-columns: repeat(auto-fill, minmax(30mm, 1fr)); }
 .newsletter-page .nl-pdf .nl-images img { height: 30mm; }
 .newsletter-page .nl-pdf .nl-greeting { margin: 2px 16px 0; padding: 10px 0 8px; }
+
+
+/* Kjør lønn: blyant og "legg til" */
+.pr-icon-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--green-dark);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pr-icon-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pr-icon-btn:hover { background: var(--green-soft); }
+
+.pr-person { position: relative; }
+.pr-person .pr-add-btn { position: absolute; top: 6px; right: 8px; margin: 0; }
+
+.pr-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4vh 14px;
+  overflow-y: auto;
+  background: rgba(30, 40, 30, 0.45);
+}
+
+.pr-dialog {
+  width: 100%;
+  max-width: 640px;
+  padding: 18px 20px 22px;
+  border-radius: 18px;
+  background: var(--paper, #f7f3e8);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+}
+
+.pr-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.pr-dialog-head h2 { margin: 0; font-size: 1.25rem; }
+.pr-dialog-who { display: block; margin-bottom: 12px; font-weight: 700; }
+.pr-dialog-who select { display: block; width: 100%; margin-top: 4px; }

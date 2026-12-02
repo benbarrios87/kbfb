@@ -6375,13 +6375,71 @@ async function openPayrollRun() {
     return Object.entries(grouped).sort(([x], [y]) => x.localeCompare(y));
   };
 
+  const PENCIL_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>`;
+
+  // Blyant på føringer som kan endres (ikke vikartimer, de ligger i en annen liste).
   const lineHtml = entry => `
     <label class="pr-line${entry.done ? " pr-line-done" : ""}">
       <input type="checkbox" data-pr-entry="${entry.table}|${entry.id}" ${entry.done ? "checked" : ""} />
       <strong>${escapeHtml(entry.amount)}</strong>
       <span class="muted">${escapeHtml(entry.label)}</span>
+      ${entry.table === "absences" ? `<button type="button" class="pr-icon-btn" data-pr-edit="${entry.table}|${entry.id}" title="Endre denne føringen">${PENCIL_ICON}</button>` : ""}
     </label>
   `;
+
+  // Dialog: legg til (eller endre) overtid uten å forlate Kjør lønn.
+  const openEntryDialog = ({ record = null, name = "" } = {}) => {
+    const people = employeesCache
+      .filter(employee => employee.role !== "Gjest")
+      .map(employee => employee.name)
+      .sort((x, y) => x.localeCompare(y));
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "pr-dialog-backdrop";
+    backdrop.innerHTML = `
+      <div class="pr-dialog" role="dialog" aria-modal="true">
+        <div class="pr-dialog-head">
+          <h2>${record ? "Endre føring" : "Legg til overtid"}</h2>
+          <button type="button" class="secondary-btn" data-pr-dialog-close>Lukk</button>
+        </div>
+        ${record ? "" : `
+          <label class="pr-dialog-who">
+            Hvem?
+            <select data-pr-dialog-who>
+              <option value="">Velg ansatt</option>
+              ${people.map(person => `<option value="${escapeHtml(person)}" ${person === name ? "selected" : ""}>${escapeHtml(person)}</option>`).join("")}
+            </select>
+          </label>`}
+        <div class="pr-dialog-body"></div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    const closeDialog = () => backdrop.remove();
+    backdrop.querySelector("[data-pr-dialog-close]").addEventListener("click", closeDialog);
+    backdrop.addEventListener("click", event => { if (event.target === backdrop) closeDialog(); });
+
+    const whoSelect = backdrop.querySelector("[data-pr-dialog-who]");
+
+    const register = mountLeaveRegister(backdrop.querySelector(".pr-dialog-body"), {
+      getEmployeeName: () => whoSelect?.value || "",
+      kinds: ["personalmote", "ekstra"],
+      silent: true,
+      // Måneden du jobber med, ikke dagens dato (lønn kjøres for forrige måned).
+      defaultDate: () => {
+        if (month === getCurrentMonthKey()) return toDateKey(new Date());
+        return toDateKey(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0));
+      },
+      onCancel: closeDialog,
+      onSaved: saved => {
+        closeDialog();
+        month = saved.start_date.slice(0, 7);
+        render();
+      }
+    });
+
+    if (record) register.edit(record);
+  };
 
   // Én gruppe (f.eks. all overtid): alle ansatte etter hverandre. Det som
   // allerede er ført skjules som standard, så lista krymper etter hvert.
@@ -6407,6 +6465,7 @@ async function openPayrollRun() {
                 <input type="checkbox" data-pr-person="${escapeHtml(name)}|${kind}" ${items.every(entry => entry.done) ? "checked" : ""} />
                 <strong>${escapeHtml(name)}</strong><span class="muted">${total}</span>
               </label>
+              <button type="button" class="pr-icon-btn pr-add-btn" data-pr-add="${escapeHtml(name)}" title="Legg til overtid på ${escapeHtml(name)}">+</button>
               ${items.map(lineHtml).join("")}
             </div>
           `;
@@ -6449,6 +6508,7 @@ async function openPayrollRun() {
           </label>
         </div>
         <div class="payroll-run-actions">
+          <button type="button" class="secondary-btn" id="payrollRunAdd">+ Legg til overtid</button>
           <button type="button" class="primary-btn" id="payrollRunFinish">✓ Lønn kjørt (huk av resten)</button>
           <button type="button" class="secondary-btn" id="payrollRunClose">Lukk</button>
         </div>
@@ -6483,6 +6543,21 @@ async function openPayrollRun() {
     `;
 
     overlay.querySelector("#payrollRunClose").addEventListener("click", close);
+    overlay.querySelector("#payrollRunAdd").addEventListener("click", () => openEntryDialog());
+
+    overlay.querySelectorAll("[data-pr-add]").forEach(button => {
+      button.addEventListener("click", () => openEntryDialog({ name: button.dataset.prAdd }));
+    });
+
+    overlay.querySelectorAll("[data-pr-edit]").forEach(button => {
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const [table, id] = button.dataset.prEdit.split("|");
+        const entry = shown.find(item => item.table === table && String(item.id) === id);
+        if (entry) openEntryDialog({ record: entry.ref });
+      });
+    });
 
     overlay.querySelector("#payrollRunMonth").addEventListener("change", event => {
       month = event.target.value;
@@ -8881,12 +8956,15 @@ async function notifyAdminsOfLateRegistration(record, kindLabel) {
 
 let activeLeaveRegister = null;
 
-function mountLeaveRegister(container, { getEmployeeName }) {
+// Valgfritt (brukes av "Kjør lønn"): kinds = hvilke valg som vises, defaultDate =
+// forhåndsvalgt dato, silent = ingen "registrert etter lønnskjøring"-varsel,
+// onSaved/onCancel = hva som skjer etterpå.
+function mountLeaveRegister(container, { getEmployeeName, kinds = null, defaultDate = null, silent = false, onSaved = null, onCancel = null }) {
   if (!container) return null;
 
   container.innerHTML = `
     <div class="leave-tiles">
-      ${Object.entries(LEAVE_KINDS).map(([kind, info]) => `
+      ${Object.entries(LEAVE_KINDS).filter(([kind]) => !kinds || kinds.includes(kind)).map(([kind, info]) => `
         <button type="button" class="leave-tile" data-kind="${kind}" ${kindColorStyle(kind)}>
           <span class="leave-tile-icon" aria-hidden="true">${LEAVE_KIND_ICONS[kind]}</span>
           <strong>${info.title}</strong>
@@ -9247,7 +9325,7 @@ function mountLeaveRegister(container, { getEmployeeName }) {
 
   function resetFields() {
     form.reset();
-    field("start").value = toDateKey(new Date());
+    field("start").value = defaultDate ? defaultDate() : toDateKey(new Date());
     field("hours").value = "";
     field("note").value = "";
   }
@@ -9307,7 +9385,10 @@ function mountLeaveRegister(container, { getEmployeeName }) {
   field("ordinaryPay").addEventListener("change", () => { if (field("ordinaryPay").checked) field("avsOnly").checked = false; });
   form.addEventListener("input", updateEffect);
   form.addEventListener("change", updateEffect);
-  form.querySelector("[data-cancel]").addEventListener("click", close);
+  form.querySelector("[data-cancel]").addEventListener("click", () => {
+    close();
+    if (onCancel) onCancel();
+  });
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -9475,7 +9556,7 @@ function mountLeaveRegister(container, { getEmployeeName }) {
         else ok = false;
       }
 
-      if (saved) {
+      if (saved && !silent) {
         notifyAdminsOfLateRegistration(
           { ...record, status },
           type === "Overtid" ? (kind === "personalmote" ? "Personalmøte" : "Jobbet ekstra") : friendlyLeaveLabel({ ...record, status })
@@ -9513,6 +9594,7 @@ function mountLeaveRegister(container, { getEmployeeName }) {
 
     await loadAbsencesFromSupabase();
     renderAbsences();
+    if (onSaved) onSaved(record);
   });
 
   return {
