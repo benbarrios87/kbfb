@@ -4189,6 +4189,21 @@ function getMondayOfWeekNumber(week, year) {
   return addDays(week1Monday, (week - 1) * 7);
 }
 
+// "Gå til uke N" går til NESTE uke med det nummeret, regnet fra uka du ser på:
+// står du i uke 50 og skriver 4, havner du i uke 4 neste år (ikke bakover).
+// Skriver du samme eller et høyere nummer enn uka du står i, blir det dette året.
+function upcomingWeekMonday(week, fromMonday) {
+  const isoYear = addDays(fromMonday, 3).getFullYear(); // torsdagen avgjør ISO-året
+  let year = week < getWeekNumber(fromMonday) ? isoYear + 1 : isoYear;
+  let monday = getMondayOfWeekNumber(week, year);
+  // Uke 53 finnes ikke hvert år: ta da neste år som har den.
+  while (getWeekNumber(monday) !== week && year < isoYear + 7) {
+    year += 1;
+    monday = getMondayOfWeekNumber(week, year);
+  }
+  return monday;
+}
+
 [document.getElementById("weekSearchSF"), document.getElementById("weekSearchRB")].forEach(input => {
   if (!input) return;
 
@@ -4196,7 +4211,7 @@ function getMondayOfWeekNumber(week, year) {
     const week = Number(input.value);
     if (!week || week < 1 || week > 53) return;
 
-    viewedWeekStart = getMondayOfWeekNumber(week, viewedWeekStart.getFullYear());
+    viewedWeekStart = upcomingWeekMonday(week, getMonday(viewedWeekStart));
     updateWeekView();
     filterShifts();
     input.value = "";
