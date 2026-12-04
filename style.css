@@ -7099,6 +7099,8 @@ button.standby-chip {
 .photo-lightbox-fig img { max-height: calc(100vh - 150px); object-fit: contain; }
 .photo-lightbox-fig figcaption { color: #fff; text-align: center; font-size: 0.9rem; cursor: default; }
 .photo-lightbox-delete { margin-top: 6px; }
+.photo-lightbox-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; }
+.photo-lightbox-actions .kitchen-delete { margin-top: 0; }
 
 @media (max-width: 520px) {
   .photo-feed-grid { gap: 6px; }

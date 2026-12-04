@@ -1873,6 +1873,8 @@ async function loadPhotoArchive(reset = false) {
 function openPhotoLightbox(photo) {
   if (!photo) return;
 
+  const isAdminUser = typeof currentEmployee !== "undefined" && !!currentEmployee?.is_admin;
+
   const overlay = document.createElement("div");
   overlay.className = "photo-lightbox";
   overlay.innerHTML = `
@@ -1881,12 +1883,46 @@ function openPhotoLightbox(photo) {
       <figcaption>
         <strong>${escapeHtml(photo.author)}</strong> · ${escapeHtml(photoDateText(photo))}
         ${photo.caption ? `<br />${escapeHtml(photo.caption)}` : ""}
-        ${canDeleteSharedPhoto(photo) ? `<br /><button type="button" class="kitchen-delete photo-lightbox-delete">Slett bildet</button>` : ""}
+        <span class="photo-lightbox-actions">
+          ${isAdminUser ? `<button type="button" class="secondary-btn photo-lightbox-hero" disabled>Sjekker ...</button>` : ""}
+          ${canDeleteSharedPhoto(photo) ? `<button type="button" class="kitchen-delete photo-lightbox-delete">Slett bildet</button>` : ""}
+        </span>
       </figcaption>
     </figure>
   `;
 
   overlay.addEventListener("click", () => overlay.remove());
+
+  // Admin: legg bildet i (eller ta det ut av) forsidebilde-rotasjonen.
+  const heroButton = overlay.querySelector(".photo-lightbox-hero");
+  if (heroButton) {
+    const inRotation = () => heroPhotosCache.filter(item => item.photo_url === photo.photo_url);
+    const showState = () => {
+      heroButton.disabled = false;
+      heroButton.textContent = inRotation().length ? "I forsidebilde-rotasjonen ✓ (fjern)" : "Legg i forsidebilde-rotasjonen";
+    };
+
+    loadHeroPhotosFromSupabase().then(showState);
+
+    heroButton.addEventListener("click", async event => {
+      event.stopPropagation();
+      heroButton.disabled = true;
+
+      const existing = inRotation();
+      const { error } = existing.length
+        ? await supabaseClient.from("kbfb_hero_photos").delete().in("id", existing.map(item => item.id))
+        : await supabaseClient.from("kbfb_hero_photos").insert([{ photo_url: photo.photo_url, uploaded_by: photo.author }]);
+
+      if (error) {
+        console.error("Kunne ikke endre forsidebilde-rotasjonen:", error);
+        alert("Kunne ikke endre forsidebilde-rotasjonen: " + describeSupabaseError(error));
+      }
+
+      await loadHeroPhotosFromSupabase();
+      showState();
+      if (!error && typeof renderHeroPhotoList === "function") renderHeroPhotoList();
+    });
+  }
 
   overlay.querySelector(".photo-lightbox-delete")?.addEventListener("click", async event => {
     event.stopPropagation();
