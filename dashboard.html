@@ -167,7 +167,7 @@
 
         <article class="card dash-card large photo-share-card" id="photoShareCard">
           <h2>📷 Del et bilde</h2>
-          <p class="muted">Del et lite glimt fra hverdagen med kollegaene. Viser bare de siste 2.</p>
+          <p class="muted">Del et lite glimt fra hverdagen med kollegaene. Her vises de siste 3. Eldre bilder finner du i arkivet.</p>
 
           <form id="photoShareForm" class="quick-note-form" data-hide-from-guest>
             <label>
@@ -187,6 +187,11 @@
           <p id="photoShareStatus" class="muted"></p>
 
           <div id="photoShareFeed" class="compact-feed" style="margin-top: 14px;"></div>
+
+          <div class="photo-archive-bar">
+            <button type="button" class="secondary-btn" id="photoArchiveToggle">Se arkivet</button>
+          </div>
+          <div id="photoArchive" class="photo-archive" hidden></div>
         </article>
 
         <article class="card dash-card large" id="agendaSuggestCard" data-hide-from-guest>

@@ -7015,3 +7015,90 @@ button.standby-chip {
 .pr-dialog-head h2 { margin: 0; font-size: 1.25rem; }
 .pr-dialog-who { display: block; margin-bottom: 12px; font-weight: 700; }
 .pr-dialog-who select { display: block; width: 100%; margin-top: 4px; }
+
+
+/* Delte bilder på forsiden: 3 små fliser og et arkiv */
+.photo-feed-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+.photo-tile { padding: 6px; gap: 2px; border-radius: 12px; min-width: 0; }
+
+.photo-tile .shared-photo-img {
+  width: 100%;
+  height: auto;
+  max-height: 140px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  margin-top: 0;
+  border-radius: 8px;
+}
+
+.photo-tile-author {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.photo-tile-caption {
+  font-size: 0.74rem;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.photo-tile .reaction-bar { gap: 3px; margin-top: 2px; }
+.photo-tile .reaction-btn { padding: 1px 6px; font-size: 0.72rem; }
+
+.photo-archive-bar { margin-top: 12px; }
+.photo-archive { margin-top: 12px; }
+
+.photo-archive-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.photo-archive-item {
+  display: grid;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-family: inherit;
+  cursor: zoom-in;
+  min-width: 0;
+}
+
+.photo-archive-item img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+}
+
+.photo-archive-item small {
+  font-size: 0.7rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.photo-lightbox-fig { margin: 0; max-width: 100%; max-height: 100%; display: grid; gap: 10px; justify-items: center; }
+.photo-lightbox-fig img { max-height: calc(100vh - 150px); object-fit: contain; }
+.photo-lightbox-fig figcaption { color: #fff; text-align: center; font-size: 0.9rem; cursor: default; }
+.photo-lightbox-delete { margin-top: 6px; }
+
+@media (max-width: 520px) {
+  .photo-feed-grid { gap: 6px; }
+  .photo-tile { padding: 4px; }
+}

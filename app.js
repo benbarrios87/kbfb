@@ -1758,6 +1758,23 @@ function wireSharedPhotoReactionButtons() {
   });
 }
 
+/* Forsiden viser de 3 siste bildene som små fliser. Alt som er delt ligger i
+   arkivet (knappen under), 24 om gangen. Slett ligger i bildevisningen. */
+const PHOTO_FEED_COUNT = 3;
+const PHOTO_ARCHIVE_PAGE = 24;
+const sharedPhotoStore = new Map();
+let photoArchiveShown = 0;
+
+function photoDateText(photo) {
+  if (!photo.created_at) return "";
+  return new Date(photo.created_at).toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
+}
+
+function canDeleteSharedPhoto(photo) {
+  if (typeof currentEmployee === "undefined" || !currentEmployee) return false;
+  return !!currentEmployee.is_admin || currentEmployee.name === photo.author;
+}
+
 async function loadSharedPhotos() {
   if (!photoShareFeed) return;
 
@@ -1766,7 +1783,7 @@ async function loadSharedPhotos() {
       .from("kbfb_shared_photos")
       .select("*")
       .order("created_at", { ascending: false })
-      .limit(2),
+      .limit(PHOTO_FEED_COUNT),
     loadPhotoReactionsFromSupabase()
   ]);
 
@@ -1782,37 +1799,112 @@ async function loadSharedPhotos() {
     return;
   }
 
-  const isAdmin = typeof currentEmployee !== "undefined" && !!currentEmployee?.is_admin;
+  data.forEach(photo => sharedPhotoStore.set(String(photo.id), photo));
 
-  photoShareFeed.innerHTML = data.map(photo => `
-    <div class="compact-item">
-      <strong>${avatarSpanFor(photo.author, "avatar-tiny")}${escapeHtml(photo.author)}</strong>
-      <img class="shared-photo-img" src="${photo.photo_url}" alt="${escapeHtml(photo.caption || "Delt bilde")}" />
-      ${photo.caption ? `<span>${escapeHtml(photo.caption)}</span>` : ""}
-      ${renderPhotoReactionBar(photo.id)}
-      ${(isAdmin || (typeof currentEmployee !== "undefined" && currentEmployee?.name === photo.author)) ? `<button class="kitchen-delete" data-shared-photo-id="${photo.id}" style="margin-top: 4px;">Slett</button>` : ""}
+  photoShareFeed.innerHTML = `
+    <div class="photo-feed-grid">
+      ${data.map(photo => `
+        <div class="compact-item photo-tile">
+          <img class="shared-photo-img" data-photo-open="${photo.id}" src="${photo.photo_url}" alt="${escapeHtml(photo.caption || "Delt bilde")}" loading="lazy" />
+          <strong class="photo-tile-author">${avatarSpanFor(photo.author, "avatar-tiny")}${escapeHtml(photo.author)}</strong>
+          ${photo.caption ? `<span class="photo-tile-caption">${escapeHtml(photo.caption)}</span>` : ""}
+          ${renderPhotoReactionBar(photo.id)}
+        </div>
+      `).join("")}
     </div>
-  `).join("");
+  `;
 
-  document.querySelectorAll("[data-shared-photo-id]").forEach(button => {
-    button.addEventListener("click", async () => {
-      await supabaseClient.from("kbfb_shared_photos").delete().eq("id", button.dataset.sharedPhotoId);
-      await loadSharedPhotos();
-    });
-  });
-
-  photoShareFeed.querySelectorAll(".shared-photo-img").forEach(img => {
-    img.addEventListener("click", () => openPhotoLightbox(img.src));
+  photoShareFeed.querySelectorAll("[data-photo-open]").forEach(img => {
+    img.addEventListener("click", () => openPhotoLightbox(sharedPhotoStore.get(img.dataset.photoOpen)));
   });
 
   wireSharedPhotoReactionButtons();
 }
 
-function openPhotoLightbox(url) {
+// Arkiv: alle delte bilder, nyeste først, en side om gangen.
+async function loadPhotoArchive(reset = false) {
+  const box = document.getElementById("photoArchive");
+  if (!box) return;
+
+  if (reset) {
+    photoArchiveShown = 0;
+    box.innerHTML = `<div class="photo-archive-grid"></div><button type="button" class="secondary-btn" id="photoArchiveMore" hidden>Vis flere</button>`;
+    document.getElementById("photoArchiveMore").addEventListener("click", () => loadPhotoArchive(false));
+  }
+
+  const from = photoArchiveShown;
+  const { data, error } = await supabaseClient
+    .from("kbfb_shared_photos")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .range(from, from + PHOTO_ARCHIVE_PAGE - 1);
+
+  if (error) {
+    console.error("Kunne ikke hente bildearkivet:", error);
+    box.innerHTML = `<p class="muted">Kunne ikke hente arkivet. Prøv igjen senere.</p>`;
+    return;
+  }
+
+  const grid = box.querySelector(".photo-archive-grid");
+  if (!data.length && !from) {
+    grid.innerHTML = `<p class="muted">Ingen bilder delt ennå.</p>`;
+    return;
+  }
+
+  data.forEach(photo => sharedPhotoStore.set(String(photo.id), photo));
+  photoArchiveShown += data.length;
+
+  grid.insertAdjacentHTML("beforeend", data.map(photo => `
+    <button type="button" class="photo-archive-item" data-photo-open="${photo.id}" title="${escapeHtml(photo.caption || "")}">
+      <img src="${photo.photo_url}" alt="${escapeHtml(photo.caption || "Delt bilde")}" loading="lazy" />
+      <small>${escapeHtml(photoDateText(photo))} · ${escapeHtml(photo.author)}</small>
+    </button>
+  `).join(""));
+
+  grid.querySelectorAll("[data-photo-open]:not([data-bound])").forEach(item => {
+    item.dataset.bound = "1";
+    item.addEventListener("click", () => openPhotoLightbox(sharedPhotoStore.get(item.dataset.photoOpen)));
+  });
+
+  document.getElementById("photoArchiveMore").hidden = data.length < PHOTO_ARCHIVE_PAGE;
+}
+
+// Stort bilde med tekst. Den som la ut bildet (og admin) kan slette det her.
+function openPhotoLightbox(photo) {
+  if (!photo) return;
+
   const overlay = document.createElement("div");
   overlay.className = "photo-lightbox";
-  overlay.innerHTML = `<img src="${escapeHtml(url)}" alt="" />`;
+  overlay.innerHTML = `
+    <figure class="photo-lightbox-fig">
+      <img src="${escapeHtml(photo.photo_url)}" alt="" />
+      <figcaption>
+        <strong>${escapeHtml(photo.author)}</strong> · ${escapeHtml(photoDateText(photo))}
+        ${photo.caption ? `<br />${escapeHtml(photo.caption)}` : ""}
+        ${canDeleteSharedPhoto(photo) ? `<br /><button type="button" class="kitchen-delete photo-lightbox-delete">Slett bildet</button>` : ""}
+      </figcaption>
+    </figure>
+  `;
+
   overlay.addEventListener("click", () => overlay.remove());
+
+  overlay.querySelector(".photo-lightbox-delete")?.addEventListener("click", async event => {
+    event.stopPropagation();
+    if (!confirm("Slette dette bildet?")) return;
+
+    const { error } = await supabaseClient.from("kbfb_shared_photos").delete().eq("id", photo.id);
+    if (error) {
+      console.error("Kunne ikke slette bilde:", error);
+      alert("Kunne ikke slette bildet.");
+      return;
+    }
+
+    sharedPhotoStore.delete(String(photo.id));
+    overlay.remove();
+    await loadSharedPhotos();
+    if (!document.getElementById("photoArchive")?.hidden) await loadPhotoArchive(true);
+  });
+
   document.body.appendChild(overlay);
 }
 
@@ -1927,6 +2019,20 @@ if (photoShareForm) {
 }
 
 loadSharedPhotos();
+
+document.getElementById("photoArchiveToggle")?.addEventListener("click", event => {
+  const box = document.getElementById("photoArchive");
+  if (!box) return;
+
+  const opening = box.hidden;
+  box.hidden = !opening;
+  event.currentTarget.textContent = opening ? "Skjul arkivet" : "Se arkivet";
+
+  if (opening && !box.dataset.loaded) {
+    box.dataset.loaded = "1";
+    loadPhotoArchive(true);
+  }
+});
 
 /* ---------- FORSIDEBILDER (admin-styrt rundgang i hero øverst på Hjem) ---------- */
 
