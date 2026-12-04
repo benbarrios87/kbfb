@@ -7024,10 +7024,11 @@ button.standby-chip {
 
 .photo-tile .shared-photo-img {
   width: 100%;
-  height: auto;
-  max-height: 140px;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+  height: 150px;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+  background: #efe9da;
   margin-top: 0;
   border-radius: 8px;
 }
@@ -7080,7 +7081,8 @@ button.standby-chip {
 .photo-archive-item img {
   width: 100%;
   aspect-ratio: 1 / 1;
-  object-fit: cover;
+  object-fit: contain;
+  background: #efe9da;
   border-radius: 10px;
   display: block;
 }
