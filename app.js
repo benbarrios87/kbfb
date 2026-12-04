@@ -4189,19 +4189,27 @@ function getMondayOfWeekNumber(week, year) {
   return addDays(week1Monday, (week - 1) * 7);
 }
 
-// "Gå til uke N" går til NESTE uke med det nummeret, regnet fra uka du ser på:
-// står du i uke 50 og skriver 4, havner du i uke 4 neste år (ikke bakover).
-// Skriver du samme eller et høyere nummer enn uka du står i, blir det dette året.
-function upcomingWeekMonday(week, fromMonday) {
+// "Gå til uke N": som standard NESTE uke med det nummeret (fra uke 50 gir 4 uke 4
+// neste år, fra uke 11 gir 1 januar neste år). Unntak: uka for kort tid siden
+// (høyst 8 uker bakover) regnes som "denne", så fra uke 48 gir 44 uke 44 i år.
+const WEEK_JUMP_LOOKBACK = 8;
+
+function weekJumpTarget(week, fromMonday) {
   const isoYear = addDays(fromMonday, 3).getFullYear(); // torsdagen avgjør ISO-året
-  let year = week < getWeekNumber(fromMonday) ? isoYear + 1 : isoYear;
-  let monday = getMondayOfWeekNumber(week, year);
-  // Uke 53 finnes ikke hvert år: ta da neste år som har den.
-  while (getWeekNumber(monday) !== week && year < isoYear + 7) {
-    year += 1;
-    monday = getMondayOfWeekNumber(week, year);
+  let ahead = null;
+  let behind = null;
+
+  for (let year = isoYear - 1; year <= isoYear + 8; year += 1) {
+    const monday = getMondayOfWeekNumber(week, year);
+    if (getWeekNumber(monday) !== week) continue; // uke 53 finnes ikke hvert år
+
+    const weeks = Math.round((monday - fromMonday) / (7 * 86400000));
+    if (weeks >= 0 && (!ahead || weeks < ahead.weeks)) ahead = { monday, weeks };
+    if (weeks < 0 && (!behind || weeks > behind.weeks)) behind = { monday, weeks };
   }
-  return monday;
+
+  if (behind && behind.weeks >= -WEEK_JUMP_LOOKBACK) return behind.monday;
+  return (ahead || behind || { monday: getMondayOfWeekNumber(week, isoYear) }).monday;
 }
 
 [document.getElementById("weekSearchSF"), document.getElementById("weekSearchRB")].forEach(input => {
@@ -4211,7 +4219,7 @@ function upcomingWeekMonday(week, fromMonday) {
     const week = Number(input.value);
     if (!week || week < 1 || week > 53) return;
 
-    viewedWeekStart = upcomingWeekMonday(week, getMonday(viewedWeekStart));
+    viewedWeekStart = weekJumpTarget(week, getMonday(viewedWeekStart));
     updateWeekView();
     filterShifts();
     input.value = "";
