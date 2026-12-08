@@ -15351,12 +15351,13 @@ function startMeeting(project) {
     });
   };
 
-  showMeetingWelcome(overlay, project, taskIds.length + suggestionIds.length, render, close);
+  showMeetingWelcome(overlay, project, taskIds, suggestionIds.length, render, close);
   overlay.requestFullscreen?.().catch(() => {});
 }
 
 // Velkomstskjermen som vises før agendaen, med et av forsidebildene bak.
-function showMeetingWelcome(overlay, project, total, onStart, onClose) {
+// Nye saker kan skrives inn her og legges bakerst på agendaen.
+function showMeetingWelcome(overlay, project, taskIds, suggestionCount, onStart, onClose) {
   const name = project.startsWith("SU") ? project : project.toLowerCase();
 
   overlay.classList.add("meeting-welcome");
@@ -15366,13 +15367,89 @@ function showMeetingWelcome(overlay, project, total, onStart, onClose) {
       <p class="meeting-welcome-date">${formatNorwegianDate(toDateKey(new Date()))}</p>
       <h1>Velkommen til ${escapeHtml(name)}</h1>
       <p class="meeting-welcome-text">Så fint at dere er her. Hent en kopp noe varmt, finn en god plass og senk skuldrene.</p>
+      <form class="meeting-welcome-form" id="meetingWelcomeForm">
+        <label for="meetingWelcomeInput">Hva vil dere ta opp?</label>
+        <div>
+          <input type="text" id="meetingWelcomeInput" autocomplete="off" placeholder="Skriv en sak og trykk Enter" />
+          <button type="submit" id="meetingWelcomeAdd">Legg til</button>
+        </div>
+      </form>
+      <ul class="meeting-welcome-added" id="meetingWelcomeAdded"></ul>
       <button type="button" class="meeting-welcome-start" id="meetingWelcomeStart">Start møtet</button>
-      ${total ? `<p class="meeting-welcome-count">${total} ${total === 1 ? "sak" : "saker"} på agendaen</p>` : ""}
+      <p class="meeting-welcome-count" id="meetingWelcomeCount"></p>
     </div>
   `;
 
-  overlay.querySelector("#meetingWelcomeStart").addEventListener("click", onStart);
+  const form = overlay.querySelector("#meetingWelcomeForm");
+  const input = overlay.querySelector("#meetingWelcomeInput");
+  const addButton = overlay.querySelector("#meetingWelcomeAdd");
+  const list = overlay.querySelector("#meetingWelcomeAdded");
+  const count = overlay.querySelector("#meetingWelcomeCount");
+  let saving = null;
+
+  const showCount = () => {
+    const total = taskIds.length + suggestionCount;
+    count.textContent = total ? `${total} ${total === 1 ? "sak" : "saker"} på agendaen` : "";
+  };
+
+  const showAdded = task => {
+    const item = document.createElement("li");
+    item.innerHTML = `<span>${escapeHtml(task.text)}</span><button type="button" aria-label="Fjern saken">✕</button>`;
+    item.querySelector("button").addEventListener("click", async () => {
+      const { error } = await supabaseClient.from("kbfb_tasks").delete().eq("id", task.id);
+      if (error) {
+        console.error("Kunne ikke fjerne saken:", error);
+        alert("Kunne ikke fjerne saken. Prøv igjen.");
+        return;
+      }
+      taskIds.splice(taskIds.indexOf(task.id), 1);
+      item.remove();
+      showCount();
+    });
+    list.appendChild(item);
+  };
+
+  // Returnerer false hvis saken ikke ble lagret, så teksten ikke mistes.
+  const addItem = () => {
+    if (saving) return saving;
+    const text = input.value.trim();
+    if (!text) return Promise.resolve(true);
+
+    addButton.disabled = true;
+    saving = (async () => {
+      const { data, error } = await supabaseClient.from("kbfb_tasks")
+        .insert([{ project, text, note: null, due_date: null, priority: 4 }])
+        .select()
+        .single();
+      saving = null;
+      addButton.disabled = false;
+
+      if (error) {
+        console.error("Kunne ikke lagre saken:", error);
+        alert("Kunne ikke lagre saken. Prøv igjen.");
+        return false;
+      }
+
+      tasksCache.push(data);
+      taskIds.push(data.id);
+      input.value = "";
+      showAdded(data);
+      showCount();
+      return true;
+    })();
+    return saving;
+  };
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    addItem();
+  });
+  // Står det noe uskrevet i feltet, tas det med før møtet starter.
+  overlay.querySelector("#meetingWelcomeStart").addEventListener("click", async () => {
+    if (await addItem()) onStart();
+  });
   overlay.querySelector("#meetingWelcomeClose").addEventListener("click", onClose);
+  showCount();
 
   // Lastes etterpå, så fullskjerm ikke må vente på databasen.
   loadHeroPhotosFromSupabase().then(photos => {
