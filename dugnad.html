@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dugnad | KBFB Personal</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="images/icon-192.png" type="image/png" />
+  <meta name="theme-color" content="#234d31" />
+  <link rel="apple-touch-icon" href="images/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="KBFB" />
+</head>
+
+<body>
+  <div class="layout">
+    <aside class="sidebar nature-sidebar">
+      <div class="brand">
+        <div class="brand-icon">🌲</div>
+        <h2>KBFB</h2>
+        <p>Personalrommet</p>
+      </div>
+
+      <nav>
+        <a href="dashboard.html">🏠 Hjem</a>
+        <a href="vakter.html">📅 Vakter<span class="nav-badge" style="display:none;"></span></a>
+        <a href="kjokkenboka.html">📖 Kjøkkenboka</a>
+        <a data-admin-only href="oppgaver.html">🗒️ Oppgaver</a>
+
+        <details class="nav-folder">
+          <summary>📁 Personal</summary>
+          <div class="nav-folder-links">
+            <a data-hide-from-vikar href="datoer.html">📆 Datoer</a>
+            <a href="vikarer.html">🕒 Vikarer</a>
+            <a data-hide-from-vikar data-hide-from-guest href="ferieogavspasering.html">🌴 Ferie og fravær</a>
+            <a data-hide-from-vikar data-hide-from-guest href="kjorebok.html">🚗 Kjørebok</a>
+            <a data-hide-from-guest href="personalhandbok.html">📕 Personalhåndbok</a>
+            <a data-hide-from-guest href="vedtekter.html">⚖️ Vedtekter</a>
+          </div>
+        </details>
+
+        <details class="nav-folder" data-hide-from-vikar>
+          <summary>📁 Ressurser</summary>
+          <div class="nav-folder-links">
+            <a href="filarkiv.html">📁 Filarkiv</a>
+            <a href="aarshjul.html">🗓️ Årshjul</a>
+            <a href="arsplan.html">📘 Årsplan</a>
+            <a href="fagtid.html">💬 Fagtid</a>
+          </div>
+        </details>
+
+        <details class="nav-folder" open>
+          <summary>📁 Praktisk</summary>
+          <div class="nav-folder-links">
+            <a href="bestillinger.html">🛒 Bestillinger</a>
+            <a class="active" href="dugnad.html">🔨 Dugnad</a>
+            <a data-hide-from-vikar data-hide-from-guest href="maanedsbrev.html">📰 Månedsbrev</a>
+            <a data-hide-from-vikar href="kalender.html">📍 Hvor er Benjamin?</a>
+          </div>
+        </details>
+
+        <details class="nav-folder" data-admin-only>
+          <summary>📁 Admin</summary>
+          <div class="nav-folder-links">
+            <a href="nokkeltall.html">📊 Nøkkeltall</a>
+            <a href="admin.html">⚙️ Admin</a>
+            <a href="hms.html">🏥 HMS</a>
+            <a href="lederutfordring.html">🎯 Lederutfordringen</a>
+          </div>
+        </details>
+        <a class="nav-help" href="hjelp.html">❓ Hjelp og spørsmål</a>
+      </nav>
+
+      <div class="sidebar-feedback" data-hide-from-guest>
+        <p>💬 Innspill?</p>
+        <form id="feedbackForm">
+          <textarea id="feedbackText" rows="2" placeholder="Skriv her..." required></textarea>
+          <button type="submit">Send</button>
+        </form>
+        <p id="feedbackStatus"></p>
+      </div>
+
+      <div class="sidebar-footer">
+        <span class="user-badge" id="userBadge"></span>
+        <button class="logout-btn" id="logoutBtn">Logg ut</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="forest-hero compact">
+        <div>
+          <p class="eyebrow">Noe som må fikses?</p>
+          <h1>Dugnad</h1>
+          <p class="muted">Skriv opp det du ser, så tar vi det på dugnaden. <strong id="dugnadNext"></strong></p>
+        </div>
+        <div class="hero-badge">Vår og høst</div>
+      </section>
+
+      <section class="card kitchen-simple" data-hide-from-guest>
+        <h2>Hva må gjøres?</h2>
+
+        <form id="dugnadForm" class="form-grid">
+          <label class="wide-field">
+            Oppgave
+            <input type="text" id="dugnadTitle" placeholder="F.eks. mangler en planke på gjerdet" required />
+          </label>
+          <label class="wide-field">
+            Hvor / mer info (valgfritt)
+            <input type="text" id="dugnadDetails" placeholder="F.eks. bak sandkassa" />
+          </label>
+          <label class="wide-field">
+            Bilde (valgfritt)
+            <input type="file" id="dugnadPhoto" accept="image/*" />
+          </label>
+          <button class="primary-btn form-button" type="submit" id="dugnadSubmit">Skriv opp</button>
+          <button class="secondary-btn form-button" type="button" id="dugnadCancel" hidden>Avbryt</button>
+        </form>
+        <p class="muted" id="dugnadStatus" role="status"></p>
+      </section>
+
+      <div id="dugnadLists">
+        <section class="card"><p class="muted">Laster ...</p></section>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+  <script src="dugnad.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>
