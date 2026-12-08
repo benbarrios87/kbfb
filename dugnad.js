@@ -57,6 +57,8 @@
     render();
   }
 
+  const writtenBy = task => `Skrevet opp av ${task.created_by} ${new Date(task.created_at).toLocaleDateString("nb-NO", { day: "numeric", month: "short" })}`;
+
   function itemHtml(task) {
     const done = !!task.done_at;
     const ownOpen = !done && !task.dugnad_date && me()?.name === task.created_by;
@@ -87,7 +89,7 @@
           <div>
             <span class="supply-item-name">${escapeHtml(task.title)}</span>
             ${task.details ? `<p class="dugnad-details">${escapeHtml(task.details)}</p>` : ""}
-            <div class="supply-meta">Skrevet opp av ${escapeHtml(task.created_by)} ${new Date(task.created_at).toLocaleDateString("nb-NO", { day: "numeric", month: "short" })}</div>
+            <div class="supply-meta">${escapeHtml(writtenBy(task))}</div>
           </div>
         </div>
         ${buttons.length ? `<div class="supply-actions">${buttons.join("")}</div>` : ""}
@@ -287,7 +289,8 @@
               ${t.photo_url ? `<img src="${escapeHtml(t.photo_url)}" alt="" />` : ""}
               <strong>${escapeHtml(t.title)}</strong>
               ${t.details ? `<p>${escapeHtml(t.details)}</p>` : ""}
-              <p class="dugnad-print-line">Hvem: ______________________ &nbsp; Gjort: &#9744;</p>
+              <p><small>${escapeHtml(writtenBy(t))}</small></p>
+              <p class="dugnad-print-line">Hvem tar den: ______________________ &nbsp; Gjort: &#9744;</p>
             </li>`).join("")}
         </ol>`).join("")}`;
     document.body.appendChild(sheet);
@@ -381,7 +384,7 @@
         const titleLines = doc.splitTextToSize(pdfText(task.title), width);
         doc.setFont("helvetica", "normal").setFontSize(10);
         const detailLines = task.details ? doc.splitTextToSize(pdfText(task.details), width) : [];
-        const textHeight = titleLines.length * 5 + detailLines.length * 4.5 + 10;
+        const textHeight = titleLines.length * 5 + detailLines.length * 4.5 + 15;
         const height = Math.max(textHeight, photoHeight) + 5;
 
         room(height);
@@ -396,9 +399,12 @@
           doc.text(detailLines, left + 8, line);
           line += detailLines.length * 4.5;
         }
-        line += 5;
-        doc.text("Hvem: ______________________     Gjort:", left + 8, line);
-        doc.rect(left + 8 + doc.getTextWidth("Hvem: ______________________     Gjort:") + 2, line - 3.2, 3.6, 3.6);
+        doc.setFontSize(8.5).setTextColor(110);
+        doc.text(pdfText(writtenBy(task)), left + 8, line);
+        doc.setFontSize(10).setTextColor(0);
+        line += 8;
+        doc.text("Hvem tar den: ______________________     Gjort:", left + 8, line);
+        doc.rect(left + 8 + doc.getTextWidth("Hvem tar den: ______________________     Gjort:") + 2, line - 3.2, 3.6, 3.6);
 
         y += height;
         doc.setDrawColor(180).line(left, y - 3, right, y - 3);
