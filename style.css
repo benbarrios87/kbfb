@@ -7126,3 +7126,44 @@ button.standby-chip {
   #dugnadPrint img { float: right; max-width: 150px; max-height: 120px; margin-left: 12px; }
   #dugnadPrint .dugnad-print-line { margin-top: 18px; }
 }
+
+/* ---------- VELKOMST TIL MØTE ---------- */
+.meeting-overlay.meeting-welcome {
+  display: grid;
+  place-items: center;
+  padding: 70px 24px 40px;
+  text-align: center;
+  color: #fffdf7;
+  background:
+    linear-gradient(rgba(20, 34, 24, 0.5), rgba(20, 34, 24, 0.72)),
+    var(--meeting-photo-url, url('images/teamtur.jpg')) center / cover no-repeat,
+    #24402d;
+}
+.meeting-welcome-content { max-width: 900px; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55); }
+.meeting-welcome h1 { margin: 6px 0 18px; font-size: clamp(2.4rem, 7vw, 5.2rem); line-height: 1.1; color: #fffdf7; }
+.meeting-welcome-date { margin: 0; font-size: 1.1rem; letter-spacing: 0.04em; }
+.meeting-welcome-text { max-width: 620px; margin: 0 auto 34px; font-size: clamp(1.1rem, 2.2vw, 1.5rem); line-height: 1.5; }
+.meeting-welcome-count { margin: 18px 0 0; opacity: 0.9; }
+.meeting-welcome-start {
+  padding: 16px 38px;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #24402d;
+  background: #fffdf7;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.meeting-welcome-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  padding: 8px 18px;
+  font: inherit;
+  color: #fffdf7;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 253, 247, 0.6);
+  border-radius: 999px;
+  cursor: pointer;
+}

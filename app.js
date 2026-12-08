@@ -15273,6 +15273,7 @@ function startMeeting(project) {
   };
 
   const render = () => {
+    overlay.classList.remove("meeting-welcome");
     const tasks = taskIds.map(id => tasksCache.find(t => t.id === id)).filter(Boolean);
     const suggestions = suggestionIds.map(id => agendaSuggestionsCache.find(s => s.id === id)).filter(Boolean);
 
@@ -15350,8 +15351,36 @@ function startMeeting(project) {
     });
   };
 
-  render();
+  showMeetingWelcome(overlay, project, taskIds.length + suggestionIds.length, render, close);
   overlay.requestFullscreen?.().catch(() => {});
+}
+
+// Velkomstskjermen som vises før agendaen, med et av forsidebildene bak.
+function showMeetingWelcome(overlay, project, total, onStart, onClose) {
+  const name = project.startsWith("SU") ? project : project.toLowerCase();
+
+  overlay.classList.add("meeting-welcome");
+  overlay.innerHTML = `
+    <button type="button" class="meeting-welcome-close" id="meetingWelcomeClose">Lukk</button>
+    <div class="meeting-welcome-content">
+      <p class="meeting-welcome-date">${formatNorwegianDate(toDateKey(new Date()))}</p>
+      <h1>Velkommen til ${escapeHtml(name)}</h1>
+      <p class="meeting-welcome-text">Så fint at dere er her. Hent en kopp noe varmt, finn en god plass og senk skuldrene.</p>
+      <button type="button" class="meeting-welcome-start" id="meetingWelcomeStart">Start møtet</button>
+      ${total ? `<p class="meeting-welcome-count">${total} ${total === 1 ? "sak" : "saker"} på agendaen</p>` : ""}
+    </div>
+  `;
+
+  overlay.querySelector("#meetingWelcomeStart").addEventListener("click", onStart);
+  overlay.querySelector("#meetingWelcomeClose").addEventListener("click", onClose);
+
+  // Lastes etterpå, så fullskjerm ikke må vente på databasen.
+  loadHeroPhotosFromSupabase().then(photos => {
+    if (!photos.length) return;
+    const pinned = photos.find(isHeroPinActive);
+    const photo = pinned || photos[Math.floor(Math.random() * photos.length)];
+    overlay.style.setProperty("--meeting-photo-url", `url("${photo.photo_url}")`);
+  });
 }
 
 /* ----- Lim inn agenda -> oppgaver (Oppgaver) -----
