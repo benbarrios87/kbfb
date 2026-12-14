@@ -7279,5 +7279,3 @@ button.standby-chip {
 .kitchen-weekend-day strong { display: block; font-size: 0.95rem; }
 .kitchen-weekend-day p { margin: 3px 0 0; }
 .kitchen-weekend .muted { font-size: 0.8rem; color: #5b7a8c; }
-.quick-weekend { padding: 9px 12px; font: inherit; font-weight: 850; color: var(--rb, #3E6E86); background: #e6eff5; border: 1px solid #bcd3e1; border-radius: 999px; cursor: pointer; }
-.quick-weekend:hover { background: #d6e5ef; }
