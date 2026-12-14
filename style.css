@@ -7179,3 +7179,58 @@ button.standby-chip {
 .meeting-welcome-added li button { flex: none; padding: 4px 8px; font: inherit; color: #6b6b5f; background: none; border: 0; cursor: pointer; }
 
 .leave-entry-overlap { color: #9a5b00; font-weight: 700; }
+
+/* ---------- OPPGAVER: SPILLKORT ---------- */
+.game-card { display: grid; gap: 18px; }
+.game-card[hidden] { display: none; }
+.game-top { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 220px); gap: 22px; align-items: center; }
+.game-ring { position: relative; width: 96px; height: 96px; }
+.game-ring-number { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-family: var(--font-heading, "Fraunces", serif); font-size: 1.7rem; font-weight: 700; line-height: 1; }
+.game-ring-number small { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.game-level h2 { margin: 2px 0 8px; font-size: 1.6rem; }
+.game-level .muted { margin: 6px 0 0; font-size: 0.85rem; }
+.game-bar { height: 10px; overflow: hidden; background: var(--line, #e3dcc8); border-radius: 999px; }
+.game-bar span { display: block; height: 100%; background: var(--green, #6E8F5C); border-radius: 999px; transition: width 0.5s ease; }
+.game-streak { display: grid; gap: 2px; justify-items: start; color: var(--muted); }
+.game-streak strong { color: var(--text, #243528); }
+.game-streak span { font-size: 0.82rem; }
+.game-streak-on svg { color: var(--clay, #B5652E); }
+.game-challenge { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 260px); gap: 18px; align-items: center; padding: 12px 16px; background: var(--moss-soft, #DCE6CE); border-radius: 14px; }
+.game-challenge .eyebrow { margin: 0 0 2px; }
+.game-challenge-progress { display: grid; gap: 4px; }
+.game-challenge-done .game-bar span { background: var(--clay, #B5652E); }
+.game-badges summary { cursor: pointer; font-weight: 700; }
+.game-badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
+.game-badge { display: grid; gap: 2px; justify-items: start; padding: 10px 12px; color: var(--muted); border: 1px dashed var(--line, #e3dcc8); border-radius: 12px; opacity: 0.55; }
+.game-badge span { font-size: 0.8rem; }
+.game-badge-earned { color: var(--green-dark, #3E5B40); background: #fffdf7; border: 1px solid var(--green, #6E8F5C); opacity: 1; }
+.game-badge-earned svg { color: var(--clay, #B5652E); }
+.game-footer { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; font-size: 0.82rem; }
+.game-link { padding: 0; font: inherit; color: var(--green-dark, #3E5B40); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+
+.game-confetti { position: fixed; z-index: 10000; width: 8px; height: 12px; border-radius: 2px; pointer-events: none; animation: game-confetti 1s ease-out forwards; }
+@keyframes game-confetti {
+  to { transform: translate(var(--dx), calc(var(--dy) + 90px)) rotate(var(--rot)); opacity: 0; }
+}
+.game-points-pop { position: fixed; z-index: 10000; font-weight: 800; font-size: 1.3rem; color: var(--clay, #B5652E); pointer-events: none; animation: game-pop 1.1s ease-out forwards; }
+@keyframes game-pop {
+  from { transform: translate(-50%, -50%); opacity: 1; }
+  to { transform: translate(-50%, -70px); opacity: 0; }
+}
+#gameToasts { position: fixed; z-index: 10001; left: 50%; bottom: 22px; display: grid; gap: 8px; width: min(92vw, 380px); transform: translateX(-50%); pointer-events: none; }
+.game-toast { display: grid; gap: 2px; padding: 12px 16px; background: #fffdf7; border: 1px solid var(--line, #e3dcc8); border-left: 6px solid var(--clay, #B5652E); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); animation: game-toast 4.8s ease forwards; }
+.game-toast span { font-size: 0.88rem; color: var(--muted); }
+@keyframes game-toast {
+  0% { transform: translateY(16px); opacity: 0; }
+  8%, 88% { transform: none; opacity: 1; }
+  100% { transform: translateY(8px); opacity: 0; }
+}
+@media (max-width: 640px) {
+  .game-top { grid-template-columns: auto minmax(0, 1fr); }
+  .game-streak { grid-column: 1 / -1; }
+  .game-challenge { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-bar span { transition: none; }
+  .game-points-pop, .game-toast { animation-duration: 0.01s; animation-delay: 4s; }
+}

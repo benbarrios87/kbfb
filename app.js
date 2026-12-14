@@ -14964,6 +14964,7 @@ function renderTaskLists() {
 
   if (headingEl) headingEl.textContent = taskSelectedProject;
   renderAgendaSuggestions();
+  window.taskGame?.render();
 
   const projectTasks = tasksCache.filter(t => t.project === taskSelectedProject);
   const active = projectTasks
@@ -15055,13 +15056,27 @@ function renderTaskLists() {
 
   activeEl.querySelectorAll("[data-task-toggle-id]").forEach(checkbox => {
     checkbox.addEventListener("change", async () => {
-      await supabaseClient
+      const rect = checkbox.getBoundingClientRect();
+      const task = tasksCache.find(t => String(t.id) === String(checkbox.dataset.taskToggleId));
+
+      const { error } = await supabaseClient
         .from("kbfb_tasks")
         .update({ completed: true, completed_at: new Date().toISOString() })
         .eq("id", checkbox.dataset.taskToggleId);
 
       await loadTasksFromSupabase();
       renderTaskLists();
+
+      if (error) {
+        console.error("Kunne ikke krysse av oppgaven:", error);
+        return;
+      }
+
+      // Poeng og feiring (taskgame.js) for Inbox-oppgaver.
+      if (task && task.project === "Inbox") {
+        const inboxEmpty = !tasksCache.some(t => t.project === "Inbox" && !t.completed);
+        window.taskGame?.onTaskCompleted(task, rect, { inboxEmpty });
+      }
     });
   });
 
@@ -15705,6 +15720,8 @@ async function initializeTasks() {
   await loadTasksFromSupabase();
   await loadAgendaSuggestions();
   renderTaskLists();
+  // Spillkortet lastes i bakgrunnen, så resten av siden ikke venter på det.
+  window.taskGame?.init(tasksCache).then(() => window.taskGame.render());
 
   document.getElementById("meetingStartBtn")?.addEventListener("click", () => startMeeting(taskSelectedProject));
 
