@@ -7177,3 +7177,5 @@ button.standby-chip {
 .meeting-welcome-added li { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; color: #243528; background: rgba(255, 253, 247, 0.94); border-radius: 14px; }
 .meeting-welcome-added li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .meeting-welcome-added li button { flex: none; padding: 4px 8px; font: inherit; color: #6b6b5f; background: none; border: 0; cursor: pointer; }
+
+.leave-entry-overlap { color: #9a5b00; font-weight: 700; }

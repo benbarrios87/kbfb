@@ -2691,6 +2691,58 @@ async function ensureSickAbsenceForShift(name, dateKey, type = "Egenmelding", ma
   }
 }
 
+// Motsatt av ensureSickAbsenceForShift: ble vaktcellen endret bort fra SYK /
+// SB / Perm u/lønn (f.eks. satt feil først), fjernes dagen fra føringen som
+// vaktplanen selv laget. Bare føringer med vaktplanens egne notater røres,
+// så noe du har ført for hånd blir stående. Ligger dagen i midten av en
+// lengre føring, deles den i to.
+const SHIFT_AUTO_NOTES = ["Registrert automatisk fra vaktplanen", "Satt i vaktplanen"];
+
+async function removeAutoAbsenceForShift(name, dateKey, type) {
+  const { data: existing, error: selectError } = await supabaseClient
+    .from("kbfb_absences")
+    .select("*")
+    .eq("name", name)
+    .eq("type", type)
+    .lte("start_date", dateKey)
+    .gte("end_date", dateKey);
+
+  if (selectError) {
+    console.error("Kunne ikke sjekke fravær som skal fjernes:", selectError);
+    return;
+  }
+
+  const records = (existing || []).filter(record =>
+    record.status !== "Avslått" && SHIFT_AUTO_NOTES.includes(record.note)
+  );
+
+  for (const record of records) {
+    const start = record.start_date;
+    const end = record.end_date || record.start_date;
+    const prev = neighbourWorkday(dateKey, -1);
+    const next = neighbourWorkday(dateKey, 1);
+    const hasBefore = dateKey > start && prev >= start;
+    const hasAfter = dateKey < end && next <= end;
+
+    let error = null;
+    if (!hasBefore && !hasAfter) {
+      ({ error } = await supabaseClient.from("kbfb_absences").delete().eq("id", record.id));
+    } else if (!hasBefore) {
+      ({ error } = await supabaseClient.from("kbfb_absences").update({ start_date: next }).eq("id", record.id));
+    } else if (!hasAfter) {
+      ({ error } = await supabaseClient.from("kbfb_absences").update({ end_date: prev }).eq("id", record.id));
+    } else {
+      ({ error } = await supabaseClient.from("kbfb_absences").update({ end_date: prev }).eq("id", record.id));
+      if (!error) {
+        const { id, created_at, ...copy } = record;
+        ({ error } = await supabaseClient.from("kbfb_absences").insert([{ ...copy, start_date: next, end_date: end }]));
+      }
+    }
+
+    if (error) console.error("Kunne ikke fjerne dagen fra føringen:", error);
+  }
+}
+
 /* ---------- VAKTLISTE MED DROPDOWN ---------- */
 
 const employeeFilter = document.getElementById("employeeFilter");
@@ -3085,6 +3137,16 @@ function buildShiftDropdowns() {
       colorShiftSelect(select);
       const previousValue = select.dataset.prev || "";
       select.dataset.prev = select.value;
+
+      // Byttet bort fra SYK / SB / Perm u/lønn: fjern føringen vaktplanen laget.
+      const autoTypeFor = { "SYK": "Egenmelding", "SB": "Omsorgsdager", "Perm u/lønn": "Permisjon uten lønn" };
+      if (autoTypeFor[previousValue] && previousValue !== select.value) {
+        const previousDate = toDateKey(addDays(new Date(getCurrentWeekKey() + "T12:00:00"), dayIndex));
+        await removeAutoAbsenceForShift(row.dataset.employee, previousDate, autoTypeFor[previousValue]);
+        if (previousValue === "SYK") {
+          await removeAutoAbsenceForShift(row.dataset.employee, previousDate, "Sykemelding");
+        }
+      }
 
       if (select.value === "ANNET") {
         customInput.style.display = "block";
@@ -8131,6 +8193,28 @@ const LEAVE_FILTER_GROUPS = [
   { key: "annet", label: "Annet", kinds: ["annet"], color: "annet" }
 ];
 
+// Fravær som ikke kan skje samme dag: syk, sykt barn, ferie og permisjoner.
+// (Avspasering og ekstra timer regnes ikke med, de kan være noen timer.)
+const FULL_DAY_ABSENCE_TYPES = ["Egenmelding", "Sykemelding", "Omsorgsdager", "Ferie", ...OTHER_LEAVE_TYPES];
+
+// Finner en annen føring på samme person som dekker minst én av de samme
+// arbeidsdagene, så dobbeltføringer kan oppdages og ryddes.
+function findOverlappingAbsence(record) {
+  if (!FULL_DAY_ABSENCE_TYPES.includes(record.type) || record.status === "Avslått" || !record.start_date) return null;
+
+  const days = new Set(getWeekdaysBetween(record.start_date, record.end_date || record.start_date));
+  if (!days.size) return null;
+
+  return absencesCache.find(other =>
+    other.id !== record.id &&
+    other.name === record.name &&
+    other.start_date &&
+    other.status !== "Avslått" &&
+    FULL_DAY_ABSENCE_TYPES.includes(other.type) &&
+    getWeekdaysBetween(other.start_date, other.end_date || other.start_date).some(day => days.has(day))
+  ) || null;
+}
+
 function renderLeaveEntries(container, records, { showName = false } = {}) {
   if (!container) return;
 
@@ -8180,6 +8264,12 @@ function renderLeaveEntries(container, records, { showName = false } = {}) {
             <span class="muted">${formatDateRange(record.start_date, record.end_date)} · ${leaveAmountText(record)}</span>
             ${record.note && record.note !== PERSONALMOTE_NOTE ? `<span class="leave-entry-note">${escapeHtml(record.note)}</span>` : ""}
             ${record.admin_comment ? `<span class="leave-entry-note">Kommentar: ${escapeHtml(record.admin_comment)}</span>` : ""}
+            ${(() => {
+              const other = findOverlappingAbsence(record);
+              return other
+                ? `<span class="leave-entry-note leave-entry-overlap">Ført to ganger? Overlapper med ${escapeHtml(friendlyLeaveLabel(other).toLowerCase())} ${formatDateRange(other.start_date, other.end_date)}.</span>`
+                : "";
+            })()}
           </div>
           ${leaveStatusChip(record)}
           ${canModifyLeave(record) ? `
