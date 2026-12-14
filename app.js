@@ -14966,6 +14966,10 @@ function renderTaskLists() {
   renderAgendaSuggestions();
   window.taskGame?.render();
 
+  // "Lim inn en agenda" brukes bare på møtemappene, ikke i Inbox.
+  const pasteCard = document.getElementById("agendaPasteCard");
+  if (pasteCard) pasteCard.style.display = taskSelectedProject === "Inbox" ? "none" : "";
+
   const projectTasks = tasksCache.filter(t => t.project === taskSelectedProject);
   const active = projectTasks
     .filter(t => !t.completed)
