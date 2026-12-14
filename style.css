@@ -7266,3 +7266,8 @@ button.standby-chip {
 .task-more-fields input[type="text"] { flex: 1 1 260px; min-width: 0; }
 
 #taskPriorityField { flex: none; }
+
+.game-alphabet { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.game-letter { display: grid; place-items: center; width: 32px; height: 32px; font-weight: 800; color: var(--muted); border: 1px dashed var(--line, #e3dcc8); border-radius: 8px; opacity: 0.6; }
+.game-letter-on { color: #fffdf7; background: var(--green, #6E8F5C); border: 1px solid var(--green-dark, #3E5B40); opacity: 1; }
+.game-alphabet-hint { margin: 6px 0 0; font-size: 0.82rem; }

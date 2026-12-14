@@ -27,6 +27,16 @@ window.taskGame = (function () {
 
   const DAILY_GOALS = [3, 5, 8, 10];
 
+  // Det norske alfabetet. Hver oppgave du krysser av tenner bokstaven den
+  // starter på. Ny bokstav gir litt bonus.
+  const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ".split("");
+  const BONUS_NEW_LETTER = 3;
+
+  function letterOf(text) {
+    const first = String(text || "").trim().charAt(0).toLocaleUpperCase("nb");
+    return ALPHABET.includes(first) ? first : null;
+  }
+
   const isTask = event => event.kind === "task";
 
   const CHALLENGES = [
@@ -60,7 +70,9 @@ window.taskGame = (function () {
     { id: "old", name: "Grundig rydding", desc: "Fullfør en oppgave som har ligget i over 30 dager", icon: "mountain", test: s => s.oldCount >= 1 },
     { id: "early", name: "Morgenfugl", desc: "Fullfør en oppgave før klokka 08", icon: "sun", test: s => s.earlyCount >= 1 },
     { id: "zero", name: "Inbox zero", desc: "Tøm hele Inbox", icon: "star", test: s => s.inboxZero >= 1 },
-    { id: "challenge", name: "Ukeutfordrer", desc: "Fullfør en ukeutfordring", icon: "flag", test: s => s.challengesDone >= 1 }
+    { id: "challenge", name: "Ukeutfordrer", desc: "Fullfør en ukeutfordring", icon: "flag", test: s => s.challengesDone >= 1 },
+    { id: "alpha15", name: "Halve alfabetet", desc: "15 ulike bokstaver", icon: "mountain", test: s => s.letters.size >= 15 },
+    { id: "alpha29", name: "Hele alfabetet", desc: "Alle 29 bokstaver, A til Å", icon: "star", test: s => s.letters.size >= ALPHABET.length }
   ];
 
   let events = [];
@@ -179,6 +191,7 @@ window.taskGame = (function () {
     const challengeProgress = Math.min(challenge.target, challenge.progress(byWeek.get(thisWeek) || []));
 
     const stats = {
+      letters: new Set(taskEvents.map(e => e.letter).filter(Boolean)),
       points,
       levelIndex,
       count: taskEvents.length,
@@ -242,23 +255,33 @@ window.taskGame = (function () {
           points: POINTS_BY_PRIORITY[task.priority] || POINTS_BY_PRIORITY[4],
           priority: task.priority,
           age_days: Math.max(0, Math.floor((new Date(task.completed_at) - new Date(task.created_at || task.completed_at)) / 86400000)),
-          earned_at: task.completed_at
+          earned_at: task.completed_at,
+          letter: letterOf(task.text)
         }));
-        const { data: inserted, error: backfillError } = await supabaseClient
-          .from("kbfb_task_xp")
-          .upsert(rows, { onConflict: "earned_by,kind,ref", ignoreDuplicates: true })
-          .select();
+        const { data: inserted, error: backfillError } = await upsertRows(rows);
         if (backfillError) console.warn("Kunne ikke hente inn tidligere oppgaver:", backfillError.message);
         else events = (inserted || []).sort((a, b) => a.earned_at.localeCompare(b.earned_at));
       }
     }
   }
 
-  async function saveEvent(row) {
-    const { data, error } = await supabaseClient
+  // Lagrer rader uten å overskrive. Mangler kolonnen "letter" (SQL er ikke
+  // kjørt på nytt), lagres radene uten bokstav i stedet for å miste poengene.
+  async function upsertRows(rows) {
+    const run = list => supabaseClient
       .from("kbfb_task_xp")
-      .upsert([row], { onConflict: "earned_by,kind,ref", ignoreDuplicates: true })
+      .upsert(list, { onConflict: "earned_by,kind,ref", ignoreDuplicates: true })
       .select();
+
+    let result = await run(rows);
+    if (result.error && /letter/i.test(result.error.message || "")) {
+      result = await run(rows.map(({ letter, ...rest }) => rest));
+    }
+    return result;
+  }
+
+  async function saveEvent(row) {
+    const { data, error } = await upsertRows([row]);
 
     if (error) {
       console.error("Kunne ikke lagre poeng:", error);
@@ -377,7 +400,9 @@ window.taskGame = (function () {
     if (!employee?.name) return;
 
     const before = compute();
-    const points = pointsForTask(task);
+    const letter = letterOf(task.text);
+    const newLetter = !!letter && !before.letters.has(letter);
+    const points = pointsForTask(task) + (newLetter ? BONUS_NEW_LETTER : 0);
 
     const saved = await saveEvent({
       earned_by: employee.name,
@@ -385,7 +410,8 @@ window.taskGame = (function () {
       ref: String(task.id),
       points,
       priority: task.priority,
-      age_days: ageInDays(task)
+      age_days: ageInDays(task),
+      letter
     });
     if (!saved) { render(); return; }
 
@@ -422,6 +448,9 @@ window.taskGame = (function () {
     if (!before.challengeDone && after.challengeDone) {
       big = true;
       announcements.push(["Ukeutfordring klar", after.challenge.text]);
+    }
+    if (newLetter && after.letters.has(letter) && after.letters.size < ALPHABET.length) {
+      announcements.push([`Ny bokstav: ${letter}`, `${after.letters.size} av ${ALPHABET.length} bokstaver i alfabetet.`]);
     }
     after.badges.filter(id => !before.badges.includes(id)).forEach(id => {
       const badge = BADGES.find(b => b.id === id);
@@ -505,6 +534,14 @@ window.taskGame = (function () {
           <div class="game-bar"><span style="width:${challengePercent}%"></span></div>
           <span class="muted">${stats.challengeDone ? "Klar" : `${stats.challengeProgress} ${stats.challenge.unit}`}</span>
         </div>
+      </div>
+
+      <div>
+        <p class="eyebrow">Alfabetet (${stats.letters.size} av ${ALPHABET.length})</p>
+        <div class="game-alphabet" aria-label="Bokstaver du har tatt">
+          ${ALPHABET.map(l => `<span class="game-letter${stats.letters.has(l) ? " game-letter-on" : ""}">${l}</span>`).join("")}
+        </div>
+        <p class="muted game-alphabet-hint">Kryss av en oppgave som starter på hver bokstav, A til Å. Ny bokstav gir ${BONUS_NEW_LETTER} bonuspoeng.</p>
       </div>
 
       <div>

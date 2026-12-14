@@ -2588,9 +2588,13 @@ CREATE TABLE IF NOT EXISTS public.kbfb_task_xp (
   points int NOT NULL,
   priority int,
   age_days int,
+  letter text,
   earned_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (earned_by, kind, ref)
 );
+
+-- Bokstaven oppgaven starter på (alfabet-utfordringen). Trygt å kjøre flere ganger.
+ALTER TABLE public.kbfb_task_xp ADD COLUMN IF NOT EXISTS letter text;
 
 ALTER TABLE public.kbfb_task_xp ENABLE ROW LEVEL SECURITY;
 
