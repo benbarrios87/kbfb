@@ -1,0 +1,69 @@
+// Mail -> oppgave i KBFB Inbox.
+// Limes inn på https://script.google.com (IKKE i Supabase).
+// Kjør funksjonen "settOpp" én gang, så går det av seg selv hvert 5. minutt.
+
+// 1) Lim inn nøkkelen du fikk fra Supabase mellom anførselstegnene:
+const NOKKEL = "LIM_INN_NOKKELEN_HER";
+
+// 2) Din egen Gmail godtas alltid. Sender du også fra andre adresser
+//    (f.eks. jobbmailen), skriv dem her: ["navn@domene.no"]
+const ANDRE_AVSENDERE = [];
+
+const KBFB_URL = "https://otsaqlidvnlwsdvfhcqq.supabase.co/rest/v1/rpc/kbfb_mail_task";
+const KBFB_KEY = "sb_publishable_GnxwJ05PVpzN-MBGTBpI0Q_3HsQU0nb"; // samme åpne nøkkel som appen bruker
+
+function settOpp() {
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("hentOppgaver").timeBased().everyMinutes(5).create();
+  hentOppgaver();
+}
+
+function hentOppgaver() {
+  if (NOKKEL.startsWith("LIM_INN")) {
+    throw new Error("Lim inn nøkkelen fra Supabase øverst i scriptet først.");
+  }
+
+  const meg = Session.getEffectiveUser().getEmail().toLowerCase();
+  const adresse = meg.replace("@", "+oppgave@");
+  const godtatte = [meg].concat(ANDRE_AVSENDERE.map(a => a.toLowerCase()));
+  const merke = GmailApp.getUserLabelByName("Lagt i Inbox") || GmailApp.createLabel("Lagt i Inbox");
+
+  GmailApp.search("to:" + adresse + " newer_than:7d").forEach(trad => {
+    trad.getMessages().forEach(mail => {
+      const til = [mail.getTo(), mail.getCc(), mail.getBcc()].join(" ").toLowerCase();
+      if (!til.includes(adresse)) return;
+
+      const fra = mail.getFrom().toLowerCase();
+      const avsender = (fra.match(/<([^>]+)>/) || [null, fra])[1].trim();
+      if (!godtatte.includes(avsender)) return;
+
+      // Bare emnefeltet brukes. Mailteksten sendes aldri videre.
+      let tittel = mail.getSubject().replace(/^(\s*(re|fwd|fw|sv|vs)\s*:)+/i, "");
+      let prioritet = 4;
+      const p = tittel.match(/(^|\s)p([123])(?=\s|$|[:.,!])[:.,!]?/i);
+      if (p) {
+        prioritet = Number(p[2]);
+        tittel = tittel.replace(p[0], " ");
+      }
+      tittel = tittel.replace(/\s+/g, " ").trim();
+
+      const svar = UrlFetchApp.fetch(KBFB_URL, {
+        method: "post",
+        contentType: "application/json",
+        headers: { apikey: KBFB_KEY },
+        payload: JSON.stringify({
+          p_token: NOKKEL,
+          p_message_id: mail.getId(),
+          p_title: tittel,
+          p_priority: prioritet
+        }),
+        muteHttpExceptions: true
+      });
+
+      if (svar.getResponseCode() >= 300) {
+        throw new Error("KBFB svarte " + svar.getResponseCode() + ": " + svar.getContentText());
+      }
+      trad.addLabel(merke);
+    });
+  });
+}
