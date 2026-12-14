@@ -1365,20 +1365,24 @@ function renderDashboardKitchenNotes() {
       </div>
     `).join("");
 
-  const fixedHtml = sickHtml + fixedNotes.map(note => `
+  // Fredag: helgens beskjeder (f.eks. bursdag i lokalene) i en egen boks øverst.
+  const weekendDays = target.getDay() === 5 ? weekendItemsFor(getMonday(target)) : [];
+  const weekendHtml = renderWeekendBlock(weekendDays);
+
+  const fixedHtml = weekendHtml + sickHtml + fixedNotes.map(note => `
       <div class="compact-item">
         <strong>📌 Fast beskjed</strong>
         <span>${escapeHtml(note.text)}</span>
       </div>
     `).join("");
 
-  dashboardKitchenNotes.innerHTML = notes.length || fixedNotes.length || sickToday.length
+  dashboardKitchenNotes.innerHTML = notes.length || fixedNotes.length || sickToday.length || weekendDays.length
     ? fixedHtml + notes.map(note => `
       <div class="compact-item">
         <strong>${escapeHtml(note.author)}</strong>
         <span>${escapeHtml(note.text)}</span>
       </div>
-    `).join("") + (notes.length ? renderDayReadBar(targetKey) : "")
+    `).join("") + (notes.length || weekendDays.length ? renderDayReadBar(targetKey) : "")
     : `<p class="muted">Ingen beskjeder ${dayLabel}.</p>`;
 
   dashboardKitchenNotes.querySelectorAll("[data-read-date]").forEach(button => {
@@ -4601,6 +4605,49 @@ function renderQuickNoteAuthor() {
 
 const dayNamesLong = ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag"];
 
+/* ---------- HELGEBESKJEDER ----------
+   Kjøkkenboka har bare ukedager. En beskjed med dato lørdag eller søndag
+   (f.eks. foreldre som har bursdag i lokalene) vises derfor under fredag, i
+   en egen helgeboks, så de ansatte rekker å rydde før helgen. */
+
+function weekendItemsFor(monday) {
+  const names = ["Lørdag", "Søndag"];
+  return [5, 6].map(offset => {
+    const date = addDays(monday, offset);
+    const key = toDateKey(date);
+    return {
+      name: names[offset - 5],
+      date,
+      notes: sortNotesByMentionedTime(notesCache.filter(note => note.date === key)),
+      events: eventsOnDate(key)
+    };
+  }).filter(day => day.notes.length || day.events.length);
+}
+
+function renderWeekendBlock(days, { deletable = false } = {}) {
+  if (!days.length) return "";
+
+  return `
+    <section class="kitchen-weekend" aria-label="Beskjeder for helgen">
+      <h4>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>
+        I helgen
+      </h4>
+      ${days.map(day => `
+        <div class="kitchen-weekend-day">
+          <strong>${day.name} ${formatShortDate(day.date)}</strong>
+          ${day.events.map(event => `<p>${escapeHtml(event.title)}${event.note ? ` - ${escapeHtml(event.note)}` : ""}</p>`).join("")}
+          ${day.notes.map(note => `
+            <p>${escapeHtml(note.text)} <span class="muted">${escapeHtml(note.author)}</span>
+              ${deletable && canDeleteNote(note) ? `<button class="kitchen-delete" data-quick-note-id="${note.id}">Slett</button>` : ""}
+            </p>
+          `).join("")}
+        </div>
+      `).join("")}
+    </section>
+  `;
+}
+
 function renderQuickNotes() {
   if (!quickNoteFeed) return;
 
@@ -4619,6 +4666,7 @@ function renderQuickNotes() {
     const date = addDays(kitchenViewedWeekStart, dayIndex);
     const dateKey = toDateKey(date);
     const dayNotes = sortNotesByMentionedTime(notesCache.filter(note => note.date === dateKey));
+    const weekendDays = dayIndex === 4 ? weekendItemsFor(kitchenViewedWeekStart) : [];
 
     return `
       <div class="kitchen-day">
@@ -4662,9 +4710,11 @@ function renderQuickNotes() {
             <p>${escapeHtml(note.text)}</p>
             ${renderReactionBar(note.id)}
           </article>
-        `).join("") : (recurringEntriesForDate(date).some(entry => !entry.hidden) || sickShiftEntriesFor(kitchenViewedWeekStart, dayIndex).length || eventsOnDate(dateKey).length ? "" : `<p class="muted">Ingen beskjeder.</p>`)}
+        `).join("") : (recurringEntriesForDate(date).some(entry => !entry.hidden) || sickShiftEntriesFor(kitchenViewedWeekStart, dayIndex).length || eventsOnDate(dateKey).length || weekendDays.length ? "" : `<p class="muted">Ingen beskjeder.</p>`)}
 
-        ${dayNotes.length ? renderDayReadBar(dateKey) : ""}
+        ${renderWeekendBlock(weekendDays, { deletable: true })}
+
+        ${dayNotes.length || weekendDays.length ? renderDayReadBar(dateKey) : ""}
       </div>
     `;
   }).join("");
@@ -4770,6 +4820,27 @@ if (kitchenDateSearch) {
 if (quickNoteDate) {
   quickNoteDate.value = toDateKey(new Date());
 }
+
+// Helgebeskjed: knappene setter datoen til lørdag/søndag i uka datoen står på.
+function updateWeekendHint() {
+  const hint = document.getElementById("quickNoteWeekendHint");
+  if (!hint || !quickNoteDate?.value) return;
+  const day = new Date(quickNoteDate.value + "T12:00:00").getDay();
+  hint.hidden = day !== 0 && day !== 6;
+}
+
+quickNoteDate?.addEventListener("change", updateWeekendHint);
+
+document.querySelectorAll(".quick-weekend").forEach(button => {
+  button.addEventListener("click", () => {
+    if (!quickNoteDate || !quickNoteText) return;
+    const base = quickNoteDate.value ? new Date(quickNoteDate.value + "T12:00:00") : new Date();
+    quickNoteDate.value = toDateKey(addDays(getMonday(base), Number(button.dataset.weekendDay)));
+    if (button.dataset.text) quickNoteText.value = button.dataset.text;
+    updateWeekendHint();
+    quickNoteText.focus();
+  });
+});
 
 document.querySelectorAll(".quick-template").forEach(button => {
   button.addEventListener("click", () => {

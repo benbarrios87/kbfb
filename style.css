@@ -7271,3 +7271,13 @@ button.standby-chip {
 .game-letter { display: grid; place-items: center; width: 32px; height: 32px; font-weight: 800; color: var(--muted); border: 1px dashed var(--line, #e3dcc8); border-radius: 8px; opacity: 0.6; }
 .game-letter-on { color: #fffdf7; background: var(--green, #6E8F5C); border: 1px solid var(--green-dark, #3E5B40); opacity: 1; }
 .game-alphabet-hint { margin: 6px 0 0; font-size: 0.82rem; }
+
+/* ---------- HELGEBESKJEDER (Kjøkkenboka og Hjem) ---------- */
+.kitchen-weekend { margin: 10px 0; padding: 12px 14px; color: #1f4257; background: #e6eff5; border: 1px solid #bcd3e1; border-left: 6px solid var(--rb, #3E6E86); border-radius: 14px; }
+.kitchen-weekend h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rb, #3E6E86); }
+.kitchen-weekend-day + .kitchen-weekend-day { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #bcd3e1; }
+.kitchen-weekend-day strong { display: block; font-size: 0.95rem; }
+.kitchen-weekend-day p { margin: 3px 0 0; }
+.kitchen-weekend .muted { font-size: 0.8rem; color: #5b7a8c; }
+.quick-weekend { padding: 9px 12px; font: inherit; font-weight: 850; color: var(--rb, #3E6E86); background: #e6eff5; border: 1px solid #bcd3e1; border-radius: 999px; cursor: pointer; }
+.quick-weekend:hover { background: #d6e5ef; }
