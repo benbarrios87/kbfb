@@ -270,6 +270,31 @@ window.taskGame = (function () {
     return saved;
   }
 
+  // Nullstiller poeng, nivå, rekke og merker for den innloggede. En markørrad
+  // (kind "reset") gjør at tidligere avkryssede oppgaver ikke telles på nytt
+  // neste gang siden åpnes.
+  async function resetAll() {
+    const employee = typeof currentEmployee !== "undefined" ? currentEmployee : null;
+    if (!employee?.name) return;
+    if (!confirm("Nullstille alle poeng, nivåer og merker? Dette kan ikke angres.")) return;
+
+    const { error } = await supabaseClient.from("kbfb_task_xp").delete().eq("earned_by", employee.name);
+    if (error) {
+      console.error("Kunne ikke nullstille:", error);
+      alert("Kunne ikke nullstille. Prøv igjen.");
+      return;
+    }
+
+    events = [];
+    const { data, error: markerError } = await supabaseClient
+      .from("kbfb_task_xp")
+      .insert([{ earned_by: employee.name, kind: "reset", ref: new Date().toISOString(), points: 0 }])
+      .select();
+    if (markerError) console.error("Kunne ikke lagre nullstillingen:", markerError);
+    events = data || [];
+    render();
+  }
+
   /* ---------- feiring ---------- */
 
   const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -495,6 +520,7 @@ window.taskGame = (function () {
       <div class="game-footer">
         <button type="button" class="game-link" id="gameGoalBtn">Dagsmål: ${goal} oppgaver (bytt)</button>
         <button type="button" class="game-link" id="gameSoundBtn">Lyd: ${soundOn() ? "på" : "av"}</button>
+        <button type="button" class="game-link" id="gameResetBtn">Nullstill poeng og merker</button>
         <span class="muted">Poeng: P1 ${POINTS_BY_PRIORITY[1]}, P2 ${POINTS_BY_PRIORITY[2]}, P3 ${POINTS_BY_PRIORITY[3]}, uten prioritet ${POINTS_BY_PRIORITY[4]}. Bonus for å nå fristen og for gamle oppgaver.</span>
       </div>
     `;
@@ -504,6 +530,8 @@ window.taskGame = (function () {
       writeSetting("kbfb_game_goal", String(nextGoal));
       render();
     });
+
+    card.querySelector("#gameResetBtn").addEventListener("click", resetAll);
 
     card.querySelector("#gameSoundBtn").addEventListener("click", () => {
       writeSetting("kbfb_game_sound", soundOn() ? "off" : "on");
