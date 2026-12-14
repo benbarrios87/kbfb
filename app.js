@@ -4611,13 +4611,9 @@ const dayNamesLong = ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag"];
    en egen helgeboks, så de ansatte rekker å rydde før helgen. */
 
 function weekendItemsFor(monday) {
-  const names = ["Lørdag", "Søndag"];
   return [5, 6].map(offset => {
-    const date = addDays(monday, offset);
-    const key = toDateKey(date);
+    const key = toDateKey(addDays(monday, offset));
     return {
-      name: names[offset - 5],
-      date,
       notes: sortNotesByMentionedTime(notesCache.filter(note => note.date === key)),
       events: eventsOnDate(key)
     };
@@ -4634,8 +4630,7 @@ function renderWeekendBlock(days, { deletable = false } = {}) {
         I helgen
       </h4>
       ${days.map(day => `
-        <div class="kitchen-weekend-day">
-          <strong>${day.name} ${formatShortDate(day.date)}</strong>
+        <div>
           ${day.events.map(event => `<p>${escapeHtml(event.title)}${event.note ? ` - ${escapeHtml(event.note)}` : ""}</p>`).join("")}
           ${day.notes.map(note => `
             <p>${escapeHtml(note.text)} <span class="muted">${escapeHtml(note.author)}</span>

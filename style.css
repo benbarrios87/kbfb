@@ -7275,7 +7275,5 @@ button.standby-chip {
 /* ---------- HELGEBESKJEDER (Kjøkkenboka og Hjem) ---------- */
 .kitchen-weekend { margin: 10px 0; padding: 12px 14px; color: #1f4257; background: #e6eff5; border: 1px solid #bcd3e1; border-left: 6px solid var(--rb, #3E6E86); border-radius: 14px; }
 .kitchen-weekend h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rb, #3E6E86); }
-.kitchen-weekend-day + .kitchen-weekend-day { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #bcd3e1; }
-.kitchen-weekend-day strong { display: block; font-size: 0.95rem; }
-.kitchen-weekend-day p { margin: 3px 0 0; }
+.kitchen-weekend p { margin: 3px 0 0; }
 .kitchen-weekend .muted { font-size: 0.8rem; color: #5b7a8c; }
