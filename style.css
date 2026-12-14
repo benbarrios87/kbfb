@@ -7234,3 +7234,35 @@ button.standby-chip {
   .game-bar span { transition: none; }
   .game-points-pop, .game-toast { animation-duration: 0.01s; animation-delay: 4s; }
 }
+
+/* ---------- OPPGAVER: RYDDIGERE SIDE ---------- */
+.game-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; padding: 12px 18px; }
+.game-strip[hidden], .game-card[hidden] { display: none; }
+.game-strip .game-ring { width: 52px; height: 52px; flex: none; }
+.game-strip .game-ring-number { font-size: 1.05rem; }
+.game-strip .game-ring-number small { font-size: 0.65rem; }
+.game-strip-level { flex: 1 1 220px; min-width: 0; display: grid; gap: 6px; }
+.game-strip-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.game-strip-title strong { font-family: var(--font-heading, "Fraunces", serif); font-size: 1.15rem; }
+.game-strip-title .muted { font-size: 0.82rem; }
+.game-strip .game-bar { height: 7px; }
+.game-strip-streak { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.game-strip-streak strong { color: var(--text, #243528); font-size: 0.95rem; }
+.game-strip-streak svg { width: 20px; height: 20px; }
+
+.game-badge-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
+.game-badge { display: flex; align-items: center; gap: 8px; padding: 7px 10px; }
+.game-badge svg { width: 18px; height: 18px; flex: none; }
+.game-badge span { font-size: 0.85rem; font-weight: 700; }
+
+.task-add-card { padding-top: 14px; padding-bottom: 14px; }
+.task-quick-form { display: grid; gap: 8px; }
+.task-quick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.task-quick-row #taskText { flex: 1 1 260px; min-width: 0; }
+.task-quick-form input, .task-quick-form select { padding: 11px 14px; font: inherit; color: var(--text); background: white; border: 1px solid var(--line); border-radius: 15px; }
+.task-quick-form select { width: auto; }
+.task-more summary { cursor: pointer; font-size: 0.88rem; font-weight: 700; color: var(--muted); }
+.task-more-fields { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.task-more-fields input[type="text"] { flex: 1 1 260px; min-width: 0; }
+
+#taskPriorityField { flex: none; }

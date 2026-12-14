@@ -106,7 +106,7 @@
         <button type="button" class="secondary-btn" data-project="SU-møte">SU-møte</button>
       </div>
 
-      <section class="card game-card" id="taskGameCard" hidden></section>
+      <section class="card game-strip" id="taskGameCard" hidden></section>
 
       <details class="card" id="agendaPasteCard">
         <summary class="section-heading">
@@ -125,33 +125,28 @@
         <div id="agendaPastePreview"></div>
       </details>
 
-      <section class="card">
-        <form id="taskForm" class="form-grid">
-          <label class="wide-field">
-            Ny oppgave
-            <input id="taskText" type="text" placeholder="F.eks. Ringe regnskapsfører" required />
-          </label>
-          <label class="wide-field">
-            Notat (valgfritt)
-            <input id="taskNote" type="text" placeholder="Utdypende info, valgfritt" />
-          </label>
-          <label>
-            Forfallsdato (valgfritt)
-            <input id="taskDueDate" type="date" />
-          </label>
-          <label id="taskPriorityField">
-            Prioritet
-            <select id="taskPriority">
-              <option value="4">P4 - Ingen</option>
-              <option value="3">P3 - Lav</option>
-              <option value="2">P2 - Middels</option>
-              <option value="1" selected>P1 - Høy</option>
-            </select>
-          </label>
-          <div style="display: flex; gap: 8px;">
+      <section class="card task-add-card">
+        <form id="taskForm" class="task-quick-form">
+          <div class="task-quick-row">
+            <input id="taskText" type="text" placeholder="Ny oppgave, f.eks. Ringe regnskapsfører" aria-label="Ny oppgave" required />
+            <div id="taskPriorityField">
+              <select id="taskPriority" aria-label="Prioritet">
+                <option value="4">P4 - Ingen</option>
+                <option value="3">P3 - Lav</option>
+                <option value="2">P2 - Middels</option>
+                <option value="1" selected>P1 - Høy</option>
+              </select>
+            </div>
             <button class="primary-btn form-button" type="submit" id="taskSubmitBtn">Legg til</button>
-            <button class="secondary-btn" type="button" id="taskCancelEditBtn" style="display: none;">Avbryt redigering</button>
+            <button class="secondary-btn" type="button" id="taskCancelEditBtn" style="display: none;">Avbryt</button>
           </div>
+          <details class="task-more" id="taskMore">
+            <summary>Notat og frist</summary>
+            <div class="task-more-fields">
+              <input id="taskNote" type="text" placeholder="Notat (valgfritt)" aria-label="Notat" />
+              <input id="taskDueDate" type="date" aria-label="Forfallsdato" />
+            </div>
+          </details>
         </form>
       </section>
 
@@ -176,6 +171,8 @@
         </summary>
         <div id="taskCompletedList" class="summary-list"></div>
       </details>
+
+      <section class="card game-card" id="taskGameMore" hidden></section>
     </main>
   </div>
 

@@ -15184,6 +15184,8 @@ function startEditingTask(task) {
   if (noteEl) noteEl.value = task.note || "";
   if (dueDateEl) dueDateEl.value = task.due_date || "";
   if (priorityEl) priorityEl.value = String(task.priority);
+  const moreEl = document.getElementById("taskMore");
+  if (moreEl) moreEl.open = !!(task.note || task.due_date);
   if (submitBtn) submitBtn.textContent = "Oppdater oppgave";
   if (cancelBtn) cancelBtn.style.display = "";
 
@@ -15735,6 +15737,7 @@ async function initializeTasks() {
       stopEditingTask();
       document.getElementById("taskForm")?.reset();
       document.getElementById("taskPriority").value = "1";
+      document.getElementById("taskMore")?.removeAttribute("open");
     });
   }
 
@@ -15785,6 +15788,8 @@ async function initializeTasks() {
       stopEditingTask();
       taskForm.reset();
       document.getElementById("taskPriority").value = "1";
+      document.getElementById("taskMore")?.removeAttribute("open");
+      document.getElementById("taskText").focus();
 
       await loadTasksFromSupabase();
       renderTaskLists();

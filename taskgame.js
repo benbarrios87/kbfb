@@ -444,11 +444,13 @@ window.taskGame = (function () {
   }
 
   function render() {
-    const card = document.getElementById("taskGameCard");
-    if (!card) return;
+    const strip = document.getElementById("taskGameCard");
+    const more = document.getElementById("taskGameMore");
+    if (!strip) return;
 
     const showing = !unavailable && loaded && typeof taskSelectedProject !== "undefined" && taskSelectedProject === "Inbox";
-    card.hidden = !showing;
+    strip.hidden = !showing;
+    if (more) more.hidden = !showing;
     if (!showing) return;
 
     const stats = compute();
@@ -462,36 +464,38 @@ window.taskGame = (function () {
 
     const streakText = stats.streak
       ? `${stats.streak} ${stats.streak === 1 ? "dag" : "dager"} på rad`
-      : "Ingen rekke ennå";
+      : "Ingen rekke";
     const streakHint = stats.streakAtRisk
       ? "Kryss av noe i dag for å holde rekken"
       : stats.streak ? "Rekken lever" : "Kryss av noe i dag for å starte";
 
-    card.innerHTML = `
-      <div class="game-top">
-        <div class="game-ring" role="img" aria-label="${stats.todayCount} av ${goal} oppgaver i dag">
-          <svg viewBox="0 0 80 80" width="96" height="96">
-            <circle cx="40" cy="40" r="34" fill="none" stroke="var(--line, #e3dcc8)" stroke-width="8"/>
-            <circle cx="40" cy="40" r="34" fill="none" stroke="${ringFraction >= 1 ? "var(--clay, #B5652E)" : "var(--green, #6E8F5C)"}" stroke-width="8" stroke-linecap="round"
-              stroke-dasharray="${(circumference * ringFraction).toFixed(1)} ${circumference.toFixed(1)}" transform="rotate(-90 40 40)"${ringFraction ? "" : ' opacity="0"'}/>
-          </svg>
-          <span class="game-ring-number">${stats.todayCount}<small>/${goal}</small></span>
-        </div>
-
-        <div class="game-level">
-          <p class="eyebrow">Ditt nivå</p>
-          <h2>${level.name}</h2>
-          <div class="game-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${levelPercent}"><span style="width:${levelPercent}%"></span></div>
-          <p class="muted">${next ? `${stats.points} av ${next.min} poeng til ${next.name}` : `${stats.points} poeng. Høyeste nivå nådd.`}</p>
-        </div>
-
-        <div class="game-streak${stats.streak ? " game-streak-on" : ""}">
-          ${icon("flame")}
-          <strong>${streakText}</strong>
-          <span class="muted">${streakHint}</span>
-        </div>
+    // Smal linje over oppgavene: dagsmål, nivå og rekke.
+    strip.innerHTML = `
+      <div class="game-ring" role="img" aria-label="${stats.todayCount} av ${goal} oppgaver i dag">
+        <svg viewBox="0 0 80 80" width="52" height="52">
+          <circle cx="40" cy="40" r="34" fill="none" stroke="var(--line, #e3dcc8)" stroke-width="9"/>
+          <circle cx="40" cy="40" r="34" fill="none" stroke="${ringFraction >= 1 ? "var(--clay, #B5652E)" : "var(--green, #6E8F5C)"}" stroke-width="9" stroke-linecap="round"
+            stroke-dasharray="${(circumference * ringFraction).toFixed(1)} ${circumference.toFixed(1)}" transform="rotate(-90 40 40)"${ringFraction ? "" : ' opacity="0"'}/>
+        </svg>
+        <span class="game-ring-number">${stats.todayCount}<small>/${goal}</small></span>
       </div>
+      <div class="game-strip-level">
+        <div class="game-strip-title"><strong>${level.name}</strong><span class="muted">${next ? `${stats.points} av ${next.min} poeng` : `${stats.points} poeng`}</span></div>
+        <div class="game-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${levelPercent}"><span style="width:${levelPercent}%"></span></div>
+      </div>
+      <div class="game-strip-streak${stats.streak ? " game-streak-on" : ""}" title="${streakHint}">
+        ${icon("flame")}
+        <strong>${streakText}</strong>
+      </div>
+    `;
 
+    if (!more) return;
+
+    // Nederst på siden: ukeutfordring, merker og innstillinger.
+    const earned = BADGES.filter(badge => stats.badges.includes(badge.id));
+    const locked = BADGES.filter(badge => !stats.badges.includes(badge.id));
+
+    more.innerHTML = `
       <div class="game-challenge${stats.challengeDone ? " game-challenge-done" : ""}">
         <div>
           <p class="eyebrow">Ukas utfordring</p>
@@ -503,19 +507,18 @@ window.taskGame = (function () {
         </div>
       </div>
 
-      <details class="game-badges">
-        <summary>Merker (${stats.badges.length} av ${BADGES.length})</summary>
+      <div>
+        <p class="eyebrow">Merker (${earned.length} av ${BADGES.length})</p>
         <div class="game-badge-grid">
-          ${BADGES.map(badge => {
-            const earned = stats.badges.includes(badge.id);
-            return `<div class="game-badge${earned ? " game-badge-earned" : ""}" title="${badge.desc}">
+          ${[...earned, ...locked].map(badge => {
+            const isEarned = stats.badges.includes(badge.id);
+            return `<div class="game-badge${isEarned ? " game-badge-earned" : ""}" title="${badge.desc}">
               ${icon(badge.icon)}
-              <strong>${badge.name}</strong>
-              <span class="muted">${badge.desc}</span>
+              <span>${badge.name}</span>
             </div>`;
           }).join("")}
         </div>
-      </details>
+      </div>
 
       <div class="game-footer">
         <button type="button" class="game-link" id="gameGoalBtn">Dagsmål: ${goal} oppgaver (bytt)</button>
@@ -525,15 +528,15 @@ window.taskGame = (function () {
       </div>
     `;
 
-    card.querySelector("#gameGoalBtn").addEventListener("click", () => {
+    more.querySelector("#gameGoalBtn").addEventListener("click", () => {
       const nextGoal = DAILY_GOALS[(DAILY_GOALS.indexOf(goal) + 1) % DAILY_GOALS.length];
       writeSetting("kbfb_game_goal", String(nextGoal));
       render();
     });
 
-    card.querySelector("#gameResetBtn").addEventListener("click", resetAll);
+    more.querySelector("#gameResetBtn").addEventListener("click", resetAll);
 
-    card.querySelector("#gameSoundBtn").addEventListener("click", () => {
+    more.querySelector("#gameSoundBtn").addEventListener("click", () => {
       writeSetting("kbfb_game_sound", soundOn() ? "off" : "on");
       if (soundOn()) chime(false);
       render();
