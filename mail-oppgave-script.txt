@@ -29,13 +29,16 @@ function hentOppgaver() {
   const merke = GmailApp.getUserLabelByName("Lagt i Inbox") || GmailApp.createLabel("Lagt i Inbox");
 
   GmailApp.search("to:" + adresse + " newer_than:7d").forEach(trad => {
+    let lagtInn = 0;
+    let hoppetOver = 0;
+
     trad.getMessages().forEach(mail => {
       const til = [mail.getTo(), mail.getCc(), mail.getBcc()].join(" ").toLowerCase();
-      if (!til.includes(adresse)) return;
+      if (!til.includes(adresse)) { hoppetOver++; return; }
 
       const fra = mail.getFrom().toLowerCase();
       const avsender = (fra.match(/<([^>]+)>/) || [null, fra])[1].trim();
-      if (!godtatte.includes(avsender)) return;
+      if (!godtatte.includes(avsender)) { hoppetOver++; return; }
 
       // Bare emnefeltet brukes. Mailteksten sendes aldri videre.
       let tittel = mail.getSubject().replace(/^(\s*(re|fwd|fw|sv|vs)\s*:)+/i, "");
@@ -64,6 +67,12 @@ function hentOppgaver() {
         throw new Error("KBFB svarte " + svar.getResponseCode() + ": " + svar.getContentText());
       }
       trad.addLabel(merke);
+      lagtInn++;
     });
+
+    // Når alt i tråden er lagt inn som oppgaver, flyttes mailen til papirkurven
+    // (Gmail tømmer den selv etter 30 dager). Bytt til trad.moveToArchive()
+    // hvis du heller vil beholde den i arkivet.
+    if (lagtInn > 0 && hoppetOver === 0) trad.moveToTrash();
   });
 }
