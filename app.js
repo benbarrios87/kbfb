@@ -14,11 +14,11 @@ function applySeasonTheme() {
 }
 applySeasonTheme();
 
-/* ---------- JULETEMA (1. desember - 6. januar) ----------
+/* ---------- JULETEMA (12. desember - 3. januar, borte fra 4. januar) ----------
    Snø, julelys, røde farger og en julehilsen på Hjem. Skrur seg av og på
    av seg selv hvert år. "?jul=1" i adressen viser temaet utenom sesongen. */
 function isChristmasSeason(date = new Date()) {
-  return date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() <= 6);
+  return (date.getMonth() === 11 && date.getDate() >= 12) || (date.getMonth() === 0 && date.getDate() < 4);
 }
 
 const JUL_SNOW_KEY = "kbfb_jul_sno";
