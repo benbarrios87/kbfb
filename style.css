@@ -7277,3 +7277,105 @@ button.standby-chip {
 .kitchen-weekend h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rb, #3E6E86); }
 .kitchen-weekend p { margin: 3px 0 0; }
 .kitchen-weekend .muted { font-size: 0.8rem; color: #5b7a8c; }
+
+/* ===== Juletema (se applyChristmasTheme i app.js) ===== */
+html[data-jul] {
+  --green: #1f6b45;
+  --green-dark: #14492f;
+  --green-soft: #e6f1ea;
+  --sidebar-overlay-1: rgba(18, 45, 28, 0.93);
+  --sidebar-overlay-2: rgba(70, 14, 18, 0.96);
+  --sidebar-radial-1: #a8323a;
+  --sidebar-radial-2: #173a25;
+  --hero-overlay-1: rgba(105, 18, 24, 0.90);
+  --hero-overlay-2: rgba(28, 70, 45, 0.74);
+  --hero-accent: #ffd98a;
+  --hero-linear-1: #6e1419;
+  --hero-linear-2: #234d31;
+}
+
+.jul-lights {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  z-index: 9000;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 10px 4px, #e0393e 4px, transparent 5px),
+    radial-gradient(circle at 34px 6px, #ffc94d 4px, transparent 5px),
+    radial-gradient(circle at 58px 4px, #3fa65a 4px, transparent 5px),
+    radial-gradient(circle at 82px 6px, #4b8fe0 4px, transparent 5px);
+  background-size: 96px 10px;
+  animation: jul-twinkle 1.8s ease-in-out infinite alternate;
+}
+
+.jul-snow {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 8999;
+  pointer-events: none;
+}
+
+.jul-snow span {
+  position: absolute;
+  top: -30px;
+  color: #fff;
+  opacity: 0.85;
+  text-shadow: 0 0 4px rgba(60, 100, 140, 0.65);
+  animation: jul-fall linear infinite;
+}
+
+.jul-burst {
+  position: fixed;
+  top: -50px;
+  z-index: 10002;
+  pointer-events: none;
+  animation: jul-drop ease-in forwards;
+}
+
+.jul-card {
+  text-align: center;
+  border: 2px solid #b8434a;
+  background: linear-gradient(180deg, #fff6f4, #fffdf8);
+}
+
+.jul-card h2 { margin: 4px 0 10px; color: #8d1c23; }
+.jul-card p { max-width: 560px; margin: 8px auto; line-height: 1.6; }
+.jul-card-emojis { font-size: 1.5rem; }
+.jul-card-sign { font-weight: 800; color: #8d1c23; }
+
+.jul-card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@keyframes jul-twinkle {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+@keyframes jul-fall {
+  from { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(28px, 52vh) rotate(180deg); }
+  to { transform: translate(-10px, 106vh) rotate(360deg); }
+}
+
+@keyframes jul-drop {
+  from { transform: translateY(0) rotate(0deg); opacity: 1; }
+  to { transform: translateY(108vh) rotate(300deg); opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jul-snow, .jul-burst { display: none; }
+  .jul-lights { animation: none; }
+}
+
+@media print {
+  .jul-lights, .jul-snow, .jul-burst, .jul-card { display: none !important; }
+}

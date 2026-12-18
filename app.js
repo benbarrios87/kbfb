@@ -14,6 +14,120 @@ function applySeasonTheme() {
 }
 applySeasonTheme();
 
+/* ---------- JULETEMA (1. desember - 6. januar) ----------
+   Snø, julelys, røde farger og en julehilsen på Hjem. Skrur seg av og på
+   av seg selv hvert år. "?jul=1" i adressen viser temaet utenom sesongen. */
+function isChristmasSeason(date = new Date()) {
+  return date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() <= 6);
+}
+
+const JUL_SNOW_KEY = "kbfb_jul_sno";
+
+function julSnowEnabled() {
+  return localStorage.getItem(JUL_SNOW_KEY) !== "av";
+}
+
+function renderChristmasSnow() {
+  document.querySelector(".jul-snow")?.remove();
+  document.querySelectorAll(".jul-snow-toggle").forEach(button => {
+    button.textContent = julSnowEnabled() ? "❄️ Skru av snøen" : "❄️ Skru på snøen";
+  });
+  if (!julSnowEnabled()) return;
+
+  const layer = document.createElement("div");
+  layer.className = "jul-snow";
+  layer.setAttribute("aria-hidden", "true");
+  const shapes = ["❄", "❅", "❆", "•", "❄", "❅", "•", "❤️", "✨"];
+  const count = window.innerWidth < 700 ? 18 : 34;
+
+  for (let i = 0; i < count; i++) {
+    const flake = document.createElement("span");
+    const duration = 9 + Math.random() * 12;
+    flake.textContent = shapes[Math.floor(Math.random() * shapes.length)];
+    flake.style.left = `${Math.random() * 100}%`;
+    flake.style.fontSize = `${10 + Math.random() * 14}px`;
+    flake.style.animationDuration = `${duration}s`;
+    flake.style.animationDelay = `-${Math.random() * duration}s`;
+    layer.appendChild(flake);
+  }
+  document.body.appendChild(layer);
+}
+
+// Emojidryss fra toppen - brukes på julehilsenen.
+function julEmojiShower() {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const emojis = ["❤️", "🎄", "✨", "🎅", "🤶", "🎁", "🍪", "⭐", "🫶", "🥰", "⛄", "🕯️"];
+
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement("span");
+    piece.className = "jul-burst";
+    piece.setAttribute("aria-hidden", "true");
+    piece.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    piece.style.left = `${Math.random() * 100}vw`;
+    piece.style.fontSize = `${18 + Math.random() * 22}px`;
+    piece.style.animationDelay = `${Math.random() * 0.9}s`;
+    piece.style.animationDuration = `${2.2 + Math.random() * 1.6}s`;
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 5000);
+  }
+}
+
+function renderChristmasCard() {
+  const hero = document.getElementById("dashboardGreeting")?.closest(".forest-hero");
+  if (!hero || !document.documentElement.dataset.jul) return;
+  if (typeof currentEmployee === "undefined" || !currentEmployee) return;
+  if (typeof isGuest === "function" && isGuest()) return;
+
+  document.getElementById("julCard")?.remove();
+  const firstName = String(currentEmployee.name || "").trim().split(/\s+/)[0];
+
+  const card = document.createElement("section");
+  card.id = "julCard";
+  card.className = "card jul-card";
+  card.innerHTML = `
+    <p class="jul-card-emojis" aria-hidden="true">🎄 ✨ ❤️ 🎅 ❤️ ✨ 🎄</p>
+    <h2>Kjære ${escapeHtml(firstName)} 🥰</h2>
+    <p>Tusen, tusen takk for at akkurat du er her. 🫶</p>
+    <p>Hver eneste dag gir du ungene trygghet, latter, tørre votter og store opplevelser ute. 🌲🧤🔥 Det er ikke en selvfølge, og jeg ser det. 👀✨</p>
+    <p><strong>Jeg er så utrolig takknemlig for deg og for hele gjengen. ❤️</strong> Vi er en flokk, og det er dere som gjør den god. 🥹</p>
+    <p>God jul! Nyt pepperkakene, senk skuldrene og pass godt på deg selv. 🍪☕🕯️</p>
+    <p class="jul-card-sign">Stor klem fra Benjamin 🤗🎁</p>
+    <div class="jul-card-buttons">
+      <button type="button" class="primary-btn jul-love">Strø meg med kjærlighet 💝</button>
+      <button type="button" class="secondary-btn jul-snow-toggle"></button>
+    </div>`;
+  hero.after(card);
+
+  card.querySelector(".jul-love").addEventListener("click", julEmojiShower);
+  card.querySelector(".jul-snow-toggle").addEventListener("click", () => {
+    localStorage.setItem(JUL_SNOW_KEY, julSnowEnabled() ? "av" : "på");
+    renderChristmasSnow();
+  });
+  renderChristmasSnow();
+
+  // Ett dryss av seg selv første gang man er innom hver dag.
+  const today = new Date().toDateString();
+  if (localStorage.getItem("kbfb_jul_dryss") !== today) {
+    localStorage.setItem("kbfb_jul_dryss", today);
+    julEmojiShower();
+  }
+}
+
+function applyChristmasTheme() {
+  if (!isChristmasSeason() && !/[?&]jul=1/.test(window.location.search)) return;
+  document.documentElement.dataset.jul = "1";
+
+  const lights = document.createElement("div");
+  lights.className = "jul-lights";
+  lights.setAttribute("aria-hidden", "true");
+  document.body.appendChild(lights);
+
+  const brandIcon = document.querySelector(".brand-icon");
+  if (brandIcon) brandIcon.textContent = "🎄";
+  renderChristmasSnow();
+}
+applyChristmasTheme();
+
 // Møtepunkt-mappene i Oppgaver er huskelapper for neste møte, ikke oppgaver
 // som skal prioriteres seg imellom - derfor skjules prioritetsvalg/gruppering
 // der. Ligger øverst fordi Årshjul også bruker lista ("Ta opp på møte").
@@ -1250,7 +1364,9 @@ function renderDashboardGreeting() {
   const greetingWord = hour < 10 ? "God morgen" : hour < 18 ? "Hei" : "God kveld";
 
   container.innerHTML =
-    `${avatarSpanFor(currentEmployee.name, "avatar-medium")}${greetingWord}, ${escapeHtml(currentEmployee.name)}! 👋`;
+    `${avatarSpanFor(currentEmployee.name, "avatar-medium")}${greetingWord}, ${escapeHtml(currentEmployee.name)}! ${document.documentElement.dataset.jul ? "🎅" : "👋"}`;
+
+  renderChristmasCard();
 }
 
 // Was comparing Date objects where the week's end boundary carried the
