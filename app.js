@@ -12566,6 +12566,15 @@ async function loadSuppliesFromSupabase() {
   return suppliesCache;
 }
 
+// "14. des." - med årstall bare hvis det ikke er i år.
+function supplyDate(timestamp) {
+  if (!timestamp) return "";
+  const date = new Date(timestamp);
+  const options = { day: "numeric", month: "short" };
+  if (date.getFullYear() !== new Date().getFullYear()) options.year = "numeric";
+  return date.toLocaleDateString("nb-NO", options);
+}
+
 function renderSupplies() {
   if (!supplyOpenList) return;
 
@@ -12582,7 +12591,7 @@ function renderSupplies() {
           <span class="supply-item-name">${escapeHtml(s.item)}</span>
           <span class="supply-priority-badge ${s.priority}">${supplyPriorityLabel[s.priority] || ""}</span>
         </div>
-        <div class="supply-meta">${avatarSpanFor(s.requested_by, "avatar-tiny")}Meldt av ${escapeHtml(s.requested_by)}</div>
+        <div class="supply-meta">${avatarSpanFor(s.requested_by, "avatar-tiny")}Meldt av ${escapeHtml(s.requested_by)} · ${supplyDate(s.created_at)}</div>
         ${isAdmin ? `
           <div class="supply-actions">
             <button class="secondary-btn" type="button" data-mark-ordered="${s.id}">Merk som bestilt</button>
@@ -12613,7 +12622,7 @@ function renderSupplies() {
           <span class="supply-item-name">✓ ${escapeHtml(s.item)}</span>
           <span class="supply-status-tag ordered">Bestilt</span>
         </div>
-        <div class="supply-meta">${avatarSpanFor(s.requested_by, "avatar-tiny")}Meldt av ${escapeHtml(s.requested_by)}${s.admin_note ? ` · ${escapeHtml(s.admin_note)}` : ""}</div>
+        <div class="supply-meta">${avatarSpanFor(s.requested_by, "avatar-tiny")}Meldt av ${escapeHtml(s.requested_by)} · ${supplyDate(s.created_at)}${s.ordered_at ? ` · Bestilt ${supplyDate(s.ordered_at)}` : ""}${s.admin_note ? ` · ${escapeHtml(s.admin_note)}` : ""}</div>
         ${isAdmin ? `<div class="supply-actions"><button class="secondary-btn" type="button" data-delete-supply="${s.id}">Fjern</button></div>` : ""}
       </div>
     `).join("")}</div>`;
@@ -12630,7 +12639,7 @@ function renderSupplies() {
           <span class="supply-item-name">${escapeHtml(s.item)}</span>
           <span class="supply-status-tag declined">Avslått</span>
         </div>
-        <div class="supply-meta">${avatarSpanFor(s.requested_by, "avatar-tiny")}Meldt av ${escapeHtml(s.requested_by)}${s.admin_note ? ` · ${escapeHtml(s.admin_note)}` : ""}</div>
+        <div class="supply-meta">${avatarSpanFor(s.requested_by, "avatar-tiny")}Meldt av ${escapeHtml(s.requested_by)} · ${supplyDate(s.created_at)}${s.declined_at ? ` · Avslått ${supplyDate(s.declined_at)}` : ""}${s.admin_note ? ` · ${escapeHtml(s.admin_note)}` : ""}</div>
         ${isAdmin ? `<div class="supply-actions"><button class="secondary-btn" type="button" data-delete-supply="${s.id}">Fjern</button></div>` : ""}
       </div>
     `).join("")}</div>`;
